@@ -7,6 +7,10 @@ plugins {
     id("rust")
 }
 
+val appConfig = groovy.json.JsonSlurper().parse(file("../../../tauri.conf.json")) as Map<*, *>
+val mobileVersion = appConfig["version"].toString()
+val mobileVersionParts = mobileVersion.split(".").map { it.toInt() }
+val mobileVersionCode = mobileVersionParts[0] * 1000000 + mobileVersionParts[1] * 1000 + mobileVersionParts[2]
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")
     if (propFile.exists()) {
@@ -22,8 +26,8 @@ android {
         applicationId = "lab.crowscience.crowshow"
         minSdk = 24
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        versionCode = mobileVersionCode
+        versionName = mobileVersion
     }
     buildTypes {
         getByName("debug") {

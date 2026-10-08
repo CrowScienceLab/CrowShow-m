@@ -26,22 +26,7 @@ try {
   & npm.cmd run build
   if ($LASTEXITCODE -ne 0) { throw '프런트엔드 빌드에 실패했습니다.' }
 
-  $env:PATH = "$toolchain;$env:PATH"
-  $env:CC_x86_64_linux_android = $compiler
-  $env:CXX_x86_64_linux_android = $cppCompiler
-  $env:AR_x86_64_linux_android = $archiver
-  $env:CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER = $compiler
-  $env:TAURI_ENV_TARGET_TRIPLE = 'x86_64-linux-android'
-  $env:TAURI_ENV_ARCH = 'x86_64'
-  $env:TAURI_ENV_PLATFORM = 'android'
-  $env:TAURI_ENV_FAMILY = 'unix'
-
-  & cargo build --manifest-path src-tauri\Cargo.toml --target x86_64-linux-android --features tauri/custom-protocol
-  if ($LASTEXITCODE -ne 0) { throw 'Android Rust 라이브러리 빌드에 실패했습니다.' }
-
-  New-Item -ItemType Directory -Force -Path $jniDirectory | Out-Null
-  Copy-Item -LiteralPath $nativeLibrary -Destination (Join-Path $jniDirectory 'libcrowshow_lib.so') -Force
-
+  & (Join-Path $PSScriptRoot 'android-native-build.ps1') -Target x86_64 -SkipFrontend
   # This direct Gradle path bypasses the CLI that normally writes version properties.
   $appVersion = (Get-Content -LiteralPath (Join-Path $projectRoot 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version
   $versionParts = [version]$appVersion

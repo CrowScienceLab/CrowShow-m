@@ -101,9 +101,11 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   const [showColorPopover, setShowColorPopover] = useState(false);
   const [showShapePopover, setShowShapePopover] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
+  const mobileRuntime = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   // Mouse movement listener to auto-hide / auto-show (don't auto-hide when popover is open)
   useEffect(() => {
+    if (mobileRuntime) return;
     const handleMouseMove = () => {
       setIsVisible(true);
       if (hideTimerRef.current !== null) {
@@ -129,7 +131,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         clearTimeout(hideTimerRef.current);
       }
     };
-  }, [autoHideDelayMs, showColorPopover, showShapePopover]);
+  }, [autoHideDelayMs, showColorPopover, showShapePopover, mobileRuntime]);
 
   const initialColorTab =
     activeTool === 'highlighter'
@@ -140,7 +142,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
   return (
     <div
-      className={`floating-toolbar-wrapper ${isVisible ? 'visible' : 'hidden'}`}
+      className={`floating-toolbar-wrapper ${mobileRuntime || isVisible ? 'visible' : 'hidden'}`}
       onMouseEnter={() => {
         setIsVisible(true);
         if (hideTimerRef.current !== null) clearTimeout(hideTimerRef.current);

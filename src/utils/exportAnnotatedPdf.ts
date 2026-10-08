@@ -2,6 +2,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { AnnotationStore } from '../annotations/annotationStore';
 import { StrokeEngine } from '../annotations/strokeEngine';
 import { getRenderDensity } from '../pdf/pdfViewport';
+import { saveBlob } from './saveBlob';
 
 export async function exportAnnotatedPdf(pdfDoc: PDFDocumentProxy, fileName: string): Promise<void> {
   const { PDFDocument } = await import('pdf-lib');
@@ -40,10 +41,5 @@ export async function exportAnnotatedPdf(pdfDoc: PDFDocumentProxy, fileName: str
 
   const bytes = await output.save();
   const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${fileName.replace(/\.pdf$/i, '')}-annotated.pdf`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveBlob(blob, `${fileName.replace(/\.pdf$/i, '')}-annotated.pdf`);
 }

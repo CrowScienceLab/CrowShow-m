@@ -1,7 +1,7 @@
 {
   "name": "crowshow-mobile",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "Crow Science Lab",
   "description": "CrowShow mobile PDF presentation player for Android",
   "type": "module",

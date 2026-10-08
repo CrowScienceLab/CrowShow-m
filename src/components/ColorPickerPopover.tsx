@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PopoverPortal } from './PopoverPortal';
 
 export interface ColorPickerPopoverProps {
   penColor: string;
@@ -99,6 +100,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
       : LASER_PALETTE;
 
   return (
+    <PopoverPortal onClose={onClose}>
     <div className={`color-popover-card placement-${placement}`} onClick={(e) => e.stopPropagation()}>
       {/* Tab Navigation */}
       <div className="popover-tabs">
@@ -206,5 +208,6 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
         </button>
       </div>
     </div>
+    </PopoverPortal>
   );
 };

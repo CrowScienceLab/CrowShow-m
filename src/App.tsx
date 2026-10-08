@@ -15,6 +15,7 @@ import { KeyboardShortcutManager, type ShortcutAction } from './presentation/key
 import { SoundEngine } from './utils/soundEngine';
 import { savePdfDocument, loadPdfDocument } from './utils/documentStore';
 import { exportAnnotatedPdf } from './utils/exportAnnotatedPdf';
+import { saveBlob } from './utils/saveBlob';
 import { parseProject } from './utils/projectValidation';
 import {
   checkForDesktopUpdates,
@@ -402,6 +403,7 @@ export const App: React.FC = () => {
     const shortcutManager = new KeyboardShortcutManager();
 
     const handleShortcut = (action: ShortcutAction) => {
+      if ((showGoToModal || showSettingsModal) && action !== 'exitPresentation') return;
       switch (action) {
         case 'nextSlide':
           handleNavigate(currentSlide + 1);
@@ -527,12 +529,10 @@ export const App: React.FC = () => {
       speakerNotes
     );
     const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${docInfo.name.replace(/\.pdf$/i, '')}.crowshow`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveBlob(blob, `${docInfo.name.replace(/\.pdf$/i, '')}.crowshow`).catch((error) => {
+      console.error(error);
+      alert('프로젝트 파일을 저장하지 못했습니다. 저장 위치를 확인해 주세요.');
+    });
   };
 
   const handleImportProjectFile = (file: File) => {
@@ -603,7 +603,12 @@ export const App: React.FC = () => {
           onOpenFile={handleOpenFile}
           recentFiles={recentFiles}
           onOpenRecent={handleOpenRecent}
+          onOpenSettings={() => setShowSettingsModal(true)}
         />
+        {showSettingsModal && <SettingsModal settings={settings} desktopAvailable={isDesktopApp()}
+          onCheckUpdates={() => void checkForDesktopUpdates(true)} onOpenPdfDefaults={() => void openPdfDefaultApps()}
+          onUpdateSettings={(update) => setSettings((current) => ({ ...current, ...update }))}
+          onClose={() => setShowSettingsModal(false)} />}
         <input
           ref={fileInputRef}
           type="file"
@@ -646,6 +651,7 @@ export const App: React.FC = () => {
 
   return (
     <div className={`app-container ${viewMode === 'presentation' ? 'presentation-fullscreen' : ''}`}>
+      {viewMode === 'presentation' && <button className="presentation-exit" onClick={handleExitPresentation}>발표 종료</button>}
       {/* Hidden File Input for Open File Button */}
       <input
         ref={fileInputRef}

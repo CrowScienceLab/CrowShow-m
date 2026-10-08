@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import type {
   AnnotationStroke,
@@ -84,16 +85,17 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   // In-line Text Annotation state
   const [textEditor, setTextEditor] = useState<TextEditorState | null>(null);
   const textInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const textEditorOpen = Boolean(textEditor);
 
   // Guarantee focus into text input whenever editor opens
   useEffect(() => {
-    if (textEditor) {
+    if (textEditorOpen) {
       const timer = setTimeout(() => {
         textInputRef.current?.focus();
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [textEditor]);
+  }, [textEditorOpen]);
 
   // Helper to get bounding box of stroke in pixel coordinates
   const getStrokeBounds = useCallback((stroke: AnnotationStroke) => {
@@ -433,8 +435,8 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
       }
 
       setTextEditor({
-        x: Math.max(10, Math.min(width - 470, pt.x * width)),
-        y: Math.max(10, Math.min(height - 270, pt.y * height)),
+        x: pt.x * width,
+        y: pt.y * height,
         text: '',
       });
       return;
@@ -991,17 +993,21 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
       )}
 
       {/* Inline text annotation input using the system font */}
-      {textEditor && (
+      {textEditor && createPortal(
         <div
           style={{
-            position: 'absolute',
-            top: `${textEditor.y}px`,
-            left: `${textEditor.x}px`,
-            zIndex: 100,
+            position: 'fixed',
+            top: 'max(env(safe-area-inset-top), 16px)',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            maxHeight: 'calc(100dvh - 32px)',
+            overflowY: 'auto',
+            zIndex: 20030,
             display: 'flex',
             flexDirection: 'column',
             gap: '6px',
-            width: 'min(460px, calc(100% - 20px))',
+            width: 'min(460px, calc(100vw - 24px))',
+            boxSizing: 'border-box',
             background: 'rgba(248, 250, 252, 0.98)',
             border: `1.5px solid ${textEditor.color || penColor}`,
             borderRadius: '8px',
@@ -1091,7 +1097,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
             }}
           />
         </div>
-      )}
+      , document.body)}
     </div>
   );
 };

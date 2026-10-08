@@ -1,4 +1,5 @@
 import React from 'react';
+import { PopoverPortal } from './PopoverPortal';
 import type { ShapeType } from '../types/annotation';
 import {
   Square,
@@ -40,6 +41,7 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
   placement = 'bottom',
 }) => {
   return (
+    <PopoverPortal onClose={onClose}>
     <div className={`shape-popover-card placement-${placement}`} onClick={(e) => e.stopPropagation()}>
       <div className="popover-header-row">
         <span className="popover-section-title">도형 선택</span>
@@ -91,5 +93,6 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
         </button>
       </div>
     </div>
+    </PopoverPortal>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PopoverPortal } from './PopoverPortal';
 import type { TransitionType } from '../types/presentation';
 import type { TransitionSound } from '../types/settings';
 import { ChevronDown, Download, FileDown, FolderOpen, Layers, MonitorPlay, Play, Redo2, Save, Settings, Trash2, Undo2, Upload, Volume2 } from 'lucide-react';
@@ -15,7 +16,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({ transitionType, tr
   const [showSaveMenu, setShowSaveMenu] = useState(false);
   const saveMenuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const close = (event: PointerEvent) => { if (!saveMenuRef.current?.contains(event.target as Node)) setShowSaveMenu(false); };
+    const close = (event: PointerEvent) => { if (!saveMenuRef.current?.contains(event.target as Node) && !(event.target as Element).closest('.save-menu-popover')) setShowSaveMenu(false); };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, []);
@@ -34,7 +35,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({ transitionType, tr
       <button className="command-icon all-command clear-command" onClick={onClearAll} title="모든 슬라이드 필기 버리기">All</button>
       <div className="popover-anchor" ref={saveMenuRef}>
         <button className={`command-button save ${showSaveMenu ? 'active' : ''}`} onClick={() => setShowSaveMenu((v) => !v)}><Save size={16} /><span>저장</span><ChevronDown size={13} /></button>
-        {showSaveMenu && <div className="save-menu-popover top-command-menu" role="menu"><button onClick={() => { setShowSaveMenu(false); onExportAnnotatedPdf(); }}><FileDown size={16} /><span><strong>필기 포함 PDF</strong><small>필기와 도형을 PDF에 합칩니다</small></span></button><button onClick={() => { setShowSaveMenu(false); onExportProject(); }}><Download size={16} /><span><strong>내보내기</strong><small>.crowshow 프로젝트로 저장합니다</small></span></button><button onClick={() => { setShowSaveMenu(false); onImportProject(); }}><Upload size={16} /><span><strong>가져오기</strong><small>.crowshow 프로젝트를 불러옵니다</small></span></button></div>}
+        {showSaveMenu && <PopoverPortal onClose={() => setShowSaveMenu(false)}><div className="save-menu-popover top-command-menu" role="menu"><button onClick={() => { setShowSaveMenu(false); onExportAnnotatedPdf(); }}><FileDown size={16} /><span><strong>필기 포함 PDF</strong><small>필기와 도형을 PDF에 합칩니다</small></span></button><button onClick={() => { setShowSaveMenu(false); onExportProject(); }}><Download size={16} /><span><strong>내보내기</strong><small>.crowshow 프로젝트로 저장합니다</small></span></button><button onClick={() => { setShowSaveMenu(false); onImportProject(); }}><Upload size={16} /><span><strong>가져오기</strong><small>.crowshow 프로젝트를 불러옵니다</small></span></button></div></PopoverPortal>}
       </div>
       <button className="command-icon" onClick={onOpenSettings} title="환경 설정"><Settings size={18} /></button>
     </header>
