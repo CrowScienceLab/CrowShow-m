@@ -24,22 +24,26 @@ function openDatabase(): Promise<IDBDatabase> {
 
 export async function savePdfDocument(record: StoredPdfRecord): Promise<void> {
   const db = await openDatabase();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(record);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('PDF storage transaction aborted'));
+    });
+  } finally { db.close(); }
 }
 
 export async function loadPdfDocument(id: string): Promise<StoredPdfRecord | null> {
   const db = await openDatabase();
-  const result = await new Promise<StoredPdfRecord | null>((resolve, reject) => {
-    const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(id);
-    request.onsuccess = () => resolve((request.result as StoredPdfRecord | undefined) ?? null);
-    request.onerror = () => reject(request.error);
-  });
-  db.close();
-  return result;
+  try {
+    return await new Promise<StoredPdfRecord | null>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).get(id);
+      request.onsuccess = () => resolve((request.result as StoredPdfRecord | undefined) ?? null);
+      request.onerror = () => reject(request.error);
+      tx.onabort = () => reject(tx.error ?? new Error('PDF read transaction aborted'));
+    });
+  } finally { db.close(); }
 }

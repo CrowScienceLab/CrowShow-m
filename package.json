@@ -1,7 +1,7 @@
 {
   "name": "crowshow-mobile",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.2.0",
   "author": "Crow Science Lab",
   "description": "CrowShow mobile PDF presentation player for Android",
   "type": "module",
@@ -13,7 +13,10 @@
     "android:build": "tauri android build",
     "android:build:debug": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android-debug-build.ps1",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node scripts/prepare-pdf-assets.mjs",
+    "prebuild": "node scripts/prepare-pdf-assets.mjs",
+    "test": "node scripts/regression.cjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.0",

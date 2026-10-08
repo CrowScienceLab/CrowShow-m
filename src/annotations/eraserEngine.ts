@@ -52,6 +52,7 @@ export class EraserEngine {
     const aspectRatio = canvasHeight / canvasWidth;
     // Normalized threshold
     const normTolerance = (tolerancePixels + stroke.width / 2) / canvasWidth;
+    const verticalTolerance = (tolerancePixels + stroke.width / 2) / canvasHeight;
 
     // Fast bounding box check
     let minX = pts[0].x;
@@ -79,8 +80,8 @@ export class EraserEngine {
     if (
       point.x < minX - normTolerance ||
       point.x > maxX + normTolerance ||
-      point.y < minY - normTolerance ||
-      point.y > maxY + normTolerance
+      point.y < minY - verticalTolerance ||
+      point.y > maxY + verticalTolerance
     ) {
       return false;
     }
@@ -100,8 +101,8 @@ export class EraserEngine {
         return (
           point.x >= minX - normTolerance &&
           point.x <= maxX + normTolerance &&
-          point.y >= minY - normTolerance &&
-          point.y <= maxY + normTolerance
+          point.y >= minY - verticalTolerance &&
+          point.y <= maxY + verticalTolerance
         );
       }
       // If outlined shape or line, check proximity to edges or line
@@ -112,8 +113,8 @@ export class EraserEngine {
       // Outlined shapes: proximity to bounding box perimeter or center
       const nearLeft = Math.abs(point.x - minX) <= normTolerance;
       const nearRight = Math.abs(point.x - maxX) <= normTolerance;
-      const nearTop = Math.abs(point.y - minY) <= normTolerance;
-      const nearBottom = Math.abs(point.y - maxY) <= normTolerance;
+      const nearTop = Math.abs(point.y - minY) <= verticalTolerance;
+      const nearBottom = Math.abs(point.y - maxY) <= verticalTolerance;
       if (nearLeft || nearRight || nearTop || nearBottom) return true;
       // Or general touch within box for smaller shapes
       const boxW = maxX - minX;

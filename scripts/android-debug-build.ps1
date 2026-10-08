@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { 'C:\Android\Sdk' }
 $ndkRoot = Get-ChildItem -LiteralPath (Join-Path $androidSdk 'ndk') -Directory |
-  Sort-Object Name -Descending |
+  Sort-Object { [version]$_.Name } -Descending |
   Select-Object -First 1
 
 if (-not $ndkRoot) {
@@ -41,6 +41,12 @@ try {
 
   New-Item -ItemType Directory -Force -Path $jniDirectory | Out-Null
   Copy-Item -LiteralPath $nativeLibrary -Destination (Join-Path $jniDirectory 'libcrowshow_lib.so') -Force
+
+  # This direct Gradle path bypasses the CLI that normally writes version properties.
+  $appVersion = (Get-Content -LiteralPath (Join-Path $projectRoot 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version
+  $versionParts = [version]$appVersion
+  $versionCode = $versionParts.Major * 1000000 + $versionParts.Minor * 1000 + $versionParts.Build
+  Set-Content -LiteralPath (Join-Path $projectRoot 'src-tauri\gen\android\app\tauri.properties') -Value "tauri.android.versionName=$appVersion`ntauri.android.versionCode=$versionCode" -Encoding ascii
 
   Push-Location (Join-Path $projectRoot 'src-tauri\gen\android')
   try {

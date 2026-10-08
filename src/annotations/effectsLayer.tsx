@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { LaserPointerState, SpotlightState } from '../types/annotation';
 import type { ScreenCurtain } from '../types/presentation';
+import { getRenderDensity } from '../pdf/pdfViewport';
 
 interface EffectsLayerProps {
   width: number;
@@ -20,6 +21,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
   sourceCanvasRef,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasDensity = Math.min(1, getRenderDensity(width, height, 1));
   const animFrameIdRef = useRef<number | null>(null);
 
   // Parse color to rgba helper
@@ -48,6 +50,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    ctx.setTransform(canvasDensity, 0, 0, canvasDensity, 0, 0);
 
     let isRunning = true;
 
@@ -197,7 +200,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
         ctx.restore();
       }
 
-      if (isRunning) {
+      if (isRunning && (hasActiveTrail || spotlightState.active)) {
         animFrameIdRef.current = requestAnimationFrame(render);
       }
     };
@@ -210,13 +213,13 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
         cancelAnimationFrame(animFrameIdRef.current);
       }
     };
-  }, [width, height, laserState, spotlightState, screenCurtain, sourceCanvasRef]);
+  }, [width, height, canvasDensity, laserState, spotlightState, screenCurtain, sourceCanvasRef]);
 
   return (
     <canvas
       ref={canvasRef}
-      width={width}
-      height={height}
+      width={Math.max(1, Math.floor(width * canvasDensity))}
+      height={Math.max(1, Math.floor(height * canvasDensity))}
       style={{
         position: 'absolute',
         top: 0,

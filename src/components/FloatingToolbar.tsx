@@ -116,7 +116,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('pointermove', handleMouseMove);
     if (!showColorPopover && !showShapePopover) {
       hideTimerRef.current = window.setTimeout(() => {
         setIsVisible(false);
@@ -124,7 +124,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
     }
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('pointermove', handleMouseMove);
       if (hideTimerRef.current !== null) {
         clearTimeout(hideTimerRef.current);
       }

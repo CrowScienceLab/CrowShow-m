@@ -24,7 +24,8 @@ cd "D:\App coding\CrowShow_m"
 npm.cmd install
 npm.cmd run build
 npm.cmd run lint
-cargo check --manifest-path src-tauri\Cargo.toml
+npm.cmd test
+cargo fmt --manifest-path src-tauri\Cargo.toml --check
 ```
 
 ## Android APK 빌드
@@ -35,6 +36,10 @@ npm.cmd run android:build:debug
 
 Windows의 심볼릭 링크 제한을 피하기 위해 이 명령은 프런트엔드와 Rust x86_64
 라이브러리를 빌드한 뒤 Gradle로 APK를 조립합니다.
+
+`npm.cmd run build`는 오프라인 한글 PDF 리소스도 함께 준비합니다.
+모바일 저장소에는 Windows 배포 아이콘이 없으므로 기본 Windows `cargo check` 대신
+Android 빌드로 Rust와 패키지를 검증합니다.
 
 생성 위치:
 

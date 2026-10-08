@@ -1,19 +1,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PdfDocumentInfo, RecentPdfDocument } from './types/pdf';
-import type { ToolType, ShapeType, CrowShowProjectData } from './types/annotation';
+import type { ToolType, ShapeType } from './types/annotation';
 import type { ViewMode, ScreenCurtain, TransitionType, SlideTransitionConfig } from './types/presentation';
 import type { AppSettings } from './types/settings';
 import { DEFAULT_SETTINGS } from './types/settings';
 
 import { PdfLoader } from './pdf/pdfLoader';
 import { PdfCache } from './pdf/pdfCache';
+import { MIN_ZOOM, MAX_ZOOM, type PdfZoomMode } from './pdf/pdfViewport';
 import { AnnotationStore } from './annotations/annotationStore';
 import { PresentationTimer } from './presentation/presentationTimer';
 import { KeyboardShortcutManager, type ShortcutAction } from './presentation/keyboardShortcutManager';
 import { SoundEngine } from './utils/soundEngine';
 import { savePdfDocument, loadPdfDocument } from './utils/documentStore';
 import { exportAnnotatedPdf } from './utils/exportAnnotatedPdf';
+import { parseProject } from './utils/projectValidation';
 import {
   checkForDesktopUpdates,
   getInitialDesktopPdf,
@@ -92,7 +94,12 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('normal');
   const [screenCurtain, setScreenCurtain] = useState<ScreenCurtain>('none');
   const [zoomFactor, setZoomFactor] = useState<number>(1.0);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [zoomMode, setZoomMode] = useState<PdfZoomMode>('fit-page');
+  const [displayZoom, setDisplayZoom] = useState(1);
+  const changeZoom = useCallback((zoom: number) => {
+    setZoomMode('custom');
+    setZoomFactor(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom)));
+  }, []);
   const [slideTransitions, setSlideTransitions] = useState<Record<number, TransitionType>>({});
   const [speakerNotes, setSpeakerNotes] = useState<Record<number, string>>({});
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
@@ -113,7 +120,7 @@ export const App: React.FC = () => {
   const [shapeFill, setShapeFill] = useState<boolean>(false);
 
   // --- UI TOGGLES & MODALS ---
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => window.innerWidth > 600);
   const [showGoToModal, setShowGoToModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
@@ -122,10 +129,12 @@ export const App: React.FC = () => {
   const [presentationTimer] = useState(() => new PresentationTimer());
   const annotationStore = AnnotationStore.getInstance();
   const pdfCache = PdfCache.getInstance();
+  const [, refreshAnnotations] = useState(0);
+  useEffect(() => annotationStore.subscribe(() => refreshAnnotations((value) => value + 1)), [annotationStore]);
+  useEffect(() => () => presentationTimer.pause(), [presentationTimer]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const projectInputRef = useRef<HTMLInputElement | null>(null);
   const audienceWindowRef = useRef<Window | null>(null);
-  const panDragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const lastWheelNavigationRef = useRef(0);
   const pdfLoadRequestRef = useRef(0);
 
@@ -163,20 +172,21 @@ export const App: React.FC = () => {
   ) => {
     const request = ++pdfLoadRequestRef.current;
     try {
-      const sourceBytes = buffer instanceof Uint8Array ? buffer.slice() : new Uint8Array(buffer.slice(0));
+      const sourceBytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
       const loader = PdfLoader.getInstance();
-      const info = await loader.loadFromBuffer(sourceBytes.slice(), fileName, size);
+      const info = await loader.loadFromBuffer(sourceBytes, fileName, size);
       if (request !== pdfLoadRequestRef.current) return;
       const pdf = loader.getPdfDocument();
 
       if (!pdf) throw new Error('Failed to parse PDF');
 
+      pdfCache.clear();
       setPdfDoc(pdf);
       setDocInfo(info);
       setPdfBytes(sourceBytes);
       setCurrentSlide(1);
       setZoomFactor(1);
-      setPan({ x: 0, y: 0 });
+      setZoomMode('fit-page');
       setScreenCurtain('none');
       setIsAutoPlaying(false);
       annotationStore.setDocument(info.id);
@@ -197,7 +207,9 @@ export const App: React.FC = () => {
           fileSize: sourceBytes.byteLength,
         };
         try {
-          await savePdfDocument({ ...recent, bytes: sourceBytes.slice().buffer });
+          const storedBytes = sourceBytes.byteOffset === 0 && sourceBytes.byteLength === sourceBytes.buffer.byteLength
+            ? sourceBytes.buffer as ArrayBuffer : sourceBytes.slice().buffer;
+          await savePdfDocument({ ...recent, bytes: storedBytes });
           setRecentFiles((curr) => {
             const updated = [recent, ...curr.filter((f) => f.id !== info.id)].slice(0, 8);
             try { localStorage.setItem('crowshow_recent', JSON.stringify(updated)); }
@@ -214,7 +226,7 @@ export const App: React.FC = () => {
       console.error('PDF Load Error:', err);
       alert('PDF 파일을 불러오는 중 오류가 발생했습니다.');
     }
-  }, [annotationStore]);
+  }, [annotationStore, pdfCache]);
 
   // Windows desktop integration: open PDFs passed by file association or a
   // second Explorer launch. The bridge is absent in the normal browser build.
@@ -331,7 +343,6 @@ export const App: React.FC = () => {
         soundEngine.playSlideSwitch(settings.transitionSound);
         setCurrentSlide(target);
         setScreenCurtain('none');
-        setPan({ x: 0, y: 0 });
       }
     },
     [docInfo, currentSlide, soundEngine, settings.transitionSound]
@@ -455,16 +466,15 @@ export const App: React.FC = () => {
           break;
         case 'zoomIn':
           soundEngine.playClick();
-          setZoomFactor((z) => Math.min(3.0, z + 0.15));
+          changeZoom(displayZoom + 0.15);
           break;
         case 'zoomOut':
           soundEngine.playClick();
-          setZoomFactor((z) => Math.max(0.5, z - 0.15));
+          changeZoom(displayZoom - 0.15);
           break;
         case 'zoomReset':
           soundEngine.playClick();
-          setZoomFactor(1.0);
-          setPan({ x: 0, y: 0 });
+          setZoomMode('fit-page');
           break;
       }
     };
@@ -475,6 +485,8 @@ export const App: React.FC = () => {
       shortcutManager.destroy();
     };
   }, [
+    changeZoom,
+    displayZoom,
     currentSlide,
     docInfo,
     viewMode,
@@ -527,14 +539,13 @@ export const App: React.FC = () => {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const project = JSON.parse(String(event.target?.result ?? '')) as CrowShowProjectData;
-        if (!project?.annotations) throw new Error('Missing annotations');
+        const project = parseProject(String(event.target?.result ?? ''), docInfo!.totalSlides);
         annotationStore.setAllAnnotations(project.annotations);
         setSlideTransitions((project.slideTransitions ?? {}) as Record<number, TransitionType>);
         setSpeakerNotes(project.speakerNotes ?? {});
         if (project.settings?.transitionType) {
           const type = project.settings.transitionType as TransitionType;
-          const durationMs = project.settings.transitionDuration || 400;
+          const durationMs = project.settings.transitionDuration ?? 400;
           setSettings((current) => ({ ...current, defaultTransition: type, transitionDurationMs: durationMs }));
           setTransitionConfig((current) => ({ ...current, type, durationMs }));
         }
@@ -705,37 +716,7 @@ export const App: React.FC = () => {
         <div
           ref={stageRef}
           className="slide-center-stage"
-          onWheel={(event) => {
-            event.preventDefault();
-            if (event.ctrlKey) {
-              setZoomFactor((zoom) => Math.max(0.5, Math.min(3, zoom - event.deltaY * 0.0015)));
-              return;
-            }
-            if (Math.abs(event.deltaY) < 8) return;
-            const now = performance.now();
-            if (now - lastWheelNavigationRef.current < 420) return;
-            lastWheelNavigationRef.current = now;
-            handleNavigate(currentSlide + (event.deltaY > 0 ? 1 : -1));
-          }}
           onContextMenu={(event) => event.preventDefault()}
-          onPointerDownCapture={(event) => {
-            if (zoomFactor <= 1 || !(event.button === 1 || (event.button === 0 && event.shiftKey))) return;
-            panDragRef.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.preventDefault();
-            event.stopPropagation();
-          }}
-          onPointerMove={(event) => {
-            const drag = panDragRef.current;
-            if (!drag) return;
-            setPan({ x: drag.panX + event.clientX - drag.x, y: drag.panY + event.clientY - drag.y });
-          }}
-          onPointerUp={(event) => {
-            if (!panDragRef.current) return;
-            panDragRef.current = null;
-            event.currentTarget.releasePointerCapture(event.pointerId);
-          }}
-          onDoubleClick={() => setPan({ x: 0, y: 0 })}
         >
           <TransitionContainer
             key={docInfo.id}
@@ -745,7 +726,15 @@ export const App: React.FC = () => {
             containerWidth={containerDimensions.width}
             containerHeight={containerDimensions.height}
             zoomFactor={zoomFactor}
-            pan={pan}
+            zoomMode={zoomMode}
+            onZoomChange={changeZoom}
+            onScaleChange={setDisplayZoom}
+            onWheelNavigate={(direction) => {
+              const now = performance.now();
+              if (now - lastWheelNavigationRef.current < 420) return;
+              lastWheelNavigationRef.current = now;
+              handleNavigate(currentSlide + direction);
+            }}
             activeTool={activeTool}
             penColor={penColor}
             penWidth={penWidth}
@@ -779,22 +768,24 @@ export const App: React.FC = () => {
           tools={<ToolDock activeTool={activeTool} penColor={penColor} penWidth={penWidth} highlighterColor={highlighterColor} highlighterWidth={highlighterWidth} laserColor={laserColor} shapeType={shapeType} shapeFill={shapeFill} onSelectTool={handleSelectTool} onPenColorChange={setPenColor} onPenWidthChange={setPenWidth} onHighlighterColorChange={setHighlighterColor} onHighlighterWidthChange={setHighlighterWidth} onLaserColorChange={setLaserColor} onShapeTypeChange={setShapeType} onShapeFillChange={setShapeFill} />}
           currentSlide={currentSlide}
           totalSlides={docInfo.totalSlides}
-          zoomFactor={zoomFactor}
+          zoomFactor={displayZoom}
+          zoomMode={zoomMode}
           timer={presentationTimer}
           onNavigate={handleNavigate}
           onZoomIn={() => {
             soundEngine.playClick();
-            setZoomFactor((z) => Math.min(3.0, z + 0.15));
+            changeZoom(displayZoom + 0.15);
           }}
           onZoomOut={() => {
             soundEngine.playClick();
-            setZoomFactor((z) => Math.max(0.5, z - 0.15));
+            changeZoom(displayZoom - 0.15);
           }}
           onZoomReset={() => {
             soundEngine.playClick();
-            setZoomFactor(1.0);
-            setPan({ x: 0, y: 0 });
+            changeZoom(1);
           }}
+          onFitPage={() => setZoomMode('fit-page')}
+          onFitWidth={() => setZoomMode('fit-width')}
           onStartPresentation={handleStartPresentation}
           onGoToSlide={() => {
             soundEngine.playClick();

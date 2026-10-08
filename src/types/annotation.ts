@@ -54,7 +54,8 @@ export interface SpotlightState {
 }
 
 export interface AnnotationHistoryAction {
-  type: 'add' | 'remove' | 'clear';
+  type: 'add' | 'remove' | 'clear' | 'update';
+  before?: AnnotationStroke[];
   slideNumber: number;
   strokes: AnnotationStroke[];
 }

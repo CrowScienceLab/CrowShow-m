@@ -10,6 +10,7 @@ import type {
 import { StrokeEngine } from './strokeEngine';
 import { EraserEngine } from './eraserEngine';
 import { AnnotationStore } from './annotationStore';
+import { getRenderDensity } from '../pdf/pdfViewport';
 import { Check, X, Edit3, Trash2 } from 'lucide-react';
 
 interface TextEditorState {
@@ -38,6 +39,7 @@ interface AnnotationCanvasProps {
   laserTrailEnabled?: boolean;
   readOnly?: boolean;
   onRequestSelectTool?: () => void;
+  onPanStart?: (event: React.PointerEvent<HTMLCanvasElement>) => void;
   onLaserChange: (state: LaserPointerState) => void;
   onSpotlightChange: (state: SpotlightState) => void;
 }
@@ -61,10 +63,12 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   laserTrailEnabled = true,
   readOnly = false,
   onRequestSelectTool,
+  onPanStart,
   onLaserChange,
   onSpotlightChange,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasDensity = Math.min(1, getRenderDensity(width, height, 1));
   const isDrawingRef = useRef(false);
   const currentPointsRef = useRef<NormalizedPoint[]>([]);
   const laserTrailRef = useRef<{ x: number; y: number; time: number }[]>([]);
@@ -141,6 +145,8 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    ctx.setTransform(canvasDensity, 0, 0, canvasDensity, 0, 0);
 
     ctx.clearRect(0, 0, width, height);
     const strokes = annotationStore.getStrokesForSlide(slideNumber);
@@ -257,6 +263,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     shapeFill,
     annotationStore,
     getStrokeBounds,
+    canvasDensity,
   ]);
 
   // Subscribe to annotationStore changes and IMMEDIATELY redraw
@@ -394,6 +401,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         originalStrokeRef.current = JSON.parse(JSON.stringify(found));
       } else {
         setSelectedStrokeId(null);
+        if (e.pointerType === 'touch') onPanStart?.(e);
       }
       redraw();
       return;
@@ -455,7 +463,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
       onLaserChange({
         x: pt.x,
         y: pt.y,
-        active: false,
+        active: e.pointerType !== 'mouse',
         color: laserColor,
         trail: [],
       });
@@ -488,7 +496,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         // Calculate angle from center to current mouse position
         const angle = Math.atan2(pt.y * height - cy, pt.x * width - cx) + Math.PI / 2;
         const updated = { ...current, rotation: angle };
-        annotationStore.updateStroke(slideNumber, updated);
+        annotationStore.updateStroke(slideNumber, updated, false);
         redraw();
         return;
       }
@@ -502,7 +510,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
           y: Math.max(0, Math.min(1, p.y + dy)),
         }));
         const updated = { ...current, points: updatedPts };
-        annotationStore.updateStroke(slideNumber, updated);
+        annotationStore.updateStroke(slideNumber, updated, false);
         redraw();
         return;
       }
@@ -523,7 +531,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
 
           const newFontSize = Math.max(12, Math.min(140, Math.round(origFontSize * scale)));
           const updated = { ...current, fontSize: newFontSize };
-          annotationStore.updateStroke(slideNumber, updated);
+          annotationStore.updateStroke(slideNumber, updated, false);
           redraw();
           return;
         }
@@ -548,7 +556,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         }
 
         const updated = { ...current, points: [newP0, newP1] };
-        annotationStore.updateStroke(slideNumber, updated);
+        annotationStore.updateStroke(slideNumber, updated, false);
         redraw();
         return;
       }
@@ -556,7 +564,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
 
     // LASER POINTER: Default ON when moving; Turn OFF when left mouse button is pressed
     if (activeTool === 'laser') {
-      const isLeftPressed = (e.buttons & 1) === 1;
+      const isLeftPressed = e.pointerType === 'mouse' && (e.buttons & 1) === 1;
       if (isLeftPressed) {
         // Left button held down -> Turn laser OFF!
         laserTrailRef.current = [];
@@ -631,8 +639,14 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activeTool === 'spotlight' && e.pointerType !== 'mouse') {
+      onSpotlightChange({ x: 0.5, y: 0.5, active: false, radius: spotlightRadius });
+    }
     // Reset selection dragging
     if (activeTool === 'select') {
+      const before = originalStrokeRef.current;
+      const after = before && annotationStore.getStrokesForSlide(slideNumber).find((stroke) => stroke.id === before.id);
+      if (before && after) annotationStore.recordStrokeUpdate(slideNumber, before, after);
       dragModeRef.current = 'none';
       dragStartPointRef.current = null;
       originalStrokeRef.current = null;
@@ -646,6 +660,11 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
 
     // LASER POINTER: Button released -> Turn laser back ON!
     if (activeTool === 'laser') {
+      if (e.pointerType !== 'mouse') {
+        laserTrailRef.current = [];
+        onLaserChange({ x: 0.5, y: 0.5, active: false, color: laserColor, trail: [] });
+        return;
+      }
       const pt = getNormalizedPoint(e);
       const now = Date.now();
       laserTrailRef.current = laserTrailEnabled ? [{ x: pt.x, y: pt.y, time: now }] : [];
@@ -857,13 +876,22 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     <div style={{ position: 'absolute', top: 0, left: 0, width: `${width}px`, height: `${height}px` }}>
       <canvas
         ref={canvasRef}
-        width={width}
-        height={height}
+        width={Math.max(1, Math.floor(width * canvasDensity))}
+        height={Math.max(1, Math.floor(height * canvasDensity))}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerLeave}
-        onPointerCancel={handlePointerLeave}
+        onPointerCancel={() => {
+          if (originalStrokeRef.current) annotationStore.updateStroke(slideNumber, originalStrokeRef.current, false);
+          dragModeRef.current = 'none';
+          originalStrokeRef.current = null;
+          dragStartPointRef.current = null;
+          isDrawingRef.current = false;
+          currentPointsRef.current = [];
+          handlePointerLeave();
+          redraw();
+        }}
         onDoubleClick={handleDoubleClick}
         style={{
           position: 'absolute',
@@ -1038,7 +1066,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
             placeholder="텍스트 입력 (Enter 완료 · Shift+Enter 줄바꿈)"
             onChange={(e) => setTextEditor({ ...textEditor, text: e.target.value })}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSaveTextAnnotation();
               } else if (e.key === 'Escape') {

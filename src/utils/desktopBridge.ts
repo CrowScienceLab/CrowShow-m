@@ -20,7 +20,7 @@ const isMobileRuntime = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAge
 export const isDesktopApp = () => (isTauri() && !isMobileRuntime()) || Boolean(window.crowShowDesktop);
 
 export async function getInitialDesktopPdf(): Promise<DesktopPdfPayload | null> {
-  if (isTauri()) {
+  if (isTauri() && !isMobileRuntime()) {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke<DesktopPdfPayload | null>('get_initial_pdf');
   }
@@ -30,7 +30,7 @@ export async function getInitialDesktopPdf(): Promise<DesktopPdfPayload | null> 
 export async function onDesktopOpenPdf(
   callback: (payload: DesktopPdfPayload | null) => void
 ): Promise<() => void> {
-  if (isTauri()) {
+  if (isTauri() && !isMobileRuntime()) {
     const { listen } = await import('@tauri-apps/api/event');
     return listen<DesktopPdfPayload>('open-pdf', (event) => callback(event.payload));
   }
@@ -38,7 +38,7 @@ export async function onDesktopOpenPdf(
 }
 
 export async function checkForDesktopUpdates(manual = true): Promise<void> {
-  if (isTauri()) {
+  if (isTauri() && !isMobileRuntime()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       const update = await invoke<UpdateCheckResult>('check_for_updates');
@@ -68,7 +68,7 @@ export async function checkForDesktopUpdates(manual = true): Promise<void> {
 }
 
 export async function openPdfDefaultApps(): Promise<void> {
-  if (isTauri()) {
+  if (isTauri() && !isMobileRuntime()) {
     const { invoke } = await import('@tauri-apps/api/core');
     await invoke('open_pdf_defaults');
     return;

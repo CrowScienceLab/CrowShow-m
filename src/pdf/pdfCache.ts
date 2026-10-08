@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import { getRenderDensity } from './pdfViewport';
 
 interface CacheEntry {
   pageNumber: number;
@@ -13,9 +14,12 @@ export class PdfCache {
   private static instance: PdfCache | null = null;
   private cache: Map<string, CacheEntry> = new Map();
   private maxEntries: number = 16;
+  private maxBytes = 96 * 1024 * 1024;
   private activeRenderTasks: Map<string, RenderTask> = new Map();
   private documentIds = new WeakMap<PDFDocumentProxy, number>();
   private nextDocumentId = 0;
+  private generation = 0;
+  private preloadGeneration = 0;
 
   public static getInstance(): PdfCache {
     if (!PdfCache.instance) {
@@ -46,6 +50,11 @@ export class PdfCache {
    */
   public set(pdf: PDFDocumentProxy, pageNumber: number, scale: number, canvas: HTMLCanvasElement, width: number, height: number): void {
     const key = this.getCacheKey(pdf, pageNumber, scale);
+    const bytes = width * height * 4;
+    if (bytes > this.maxBytes) return;
+    const otherBytes = () => [...this.cache.entries()].reduce((sum, [entryKey, entry]) =>
+      sum + (entryKey === key ? 0 : entry.width * entry.height * 4), 0);
+    while (otherBytes() + bytes > this.maxBytes && this.cache.size > 0) this.evictOldest();
     if (!this.cache.has(key) && this.cache.size >= this.maxEntries) {
       this.evictOldest();
     }
@@ -84,15 +93,17 @@ export class PdfCache {
     distance: number = 2,
     scale: number = 1.5
   ): Promise<void> {
+    const preloadGeneration = ++this.preloadGeneration;
     const totalPages = pdf.numPages;
     const start = Math.max(1, currentSlide - distance);
     const end = Math.min(totalPages, currentSlide + distance);
 
     for (let p = start; p <= end; p++) {
+      if (preloadGeneration !== this.preloadGeneration) return;
       if (p === currentSlide) continue; // Current slide is handled directly
       const key = this.getCacheKey(pdf, p, scale);
       if (!this.cache.has(key) && !this.activeRenderTasks.has(key)) {
-        this.renderOffscreen(pdf, p, scale).catch((err) => {
+        await this.renderOffscreen(pdf, p, scale).catch((err) => {
           // Ignore cancelled tasks
           if (err?.name !== 'RenderingCancelledException') {
             console.warn(`Preload slide ${p} warning:`, err);
@@ -110,8 +121,16 @@ export class PdfCache {
     pageNumber: number,
     scale: number
   ): Promise<HTMLCanvasElement> {
+    const generation = this.generation;
     const page = await pdf.getPage(pageNumber);
-    const viewport = page.getViewport({ scale });
+    if (generation !== this.generation) {
+      const error = new Error('PDF cache cleared');
+      error.name = 'RenderingCancelledException';
+      throw error;
+    }
+    const desired = page.getViewport({ scale });
+    const boundedScale = scale * Math.min(1, getRenderDensity(desired.width, desired.height, 1));
+    const viewport = page.getViewport({ scale: boundedScale });
 
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width);
@@ -134,7 +153,9 @@ export class PdfCache {
 
     try {
       await renderTask.promise;
-      this.set(pdf, pageNumber, scale, canvas, canvas.width, canvas.height);
+      if (generation === this.generation) {
+        this.set(pdf, pageNumber, boundedScale, canvas, canvas.width, canvas.height);
+      }
       return canvas;
     } finally {
       if (this.activeRenderTasks.get(key) === renderTask) this.activeRenderTasks.delete(key);
@@ -145,6 +166,8 @@ export class PdfCache {
    * Clear all cache
    */
   public clear(): void {
+    ++this.generation;
+    ++this.preloadGeneration;
     for (const task of this.activeRenderTasks.values()) {
       try {
         task.cancel();

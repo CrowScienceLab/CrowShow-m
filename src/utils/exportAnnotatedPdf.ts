@@ -1,15 +1,19 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { AnnotationStore } from '../annotations/annotationStore';
 import { StrokeEngine } from '../annotations/strokeEngine';
+import { getRenderDensity } from '../pdf/pdfViewport';
 
 export async function exportAnnotatedPdf(pdfDoc: PDFDocumentProxy, fileName: string): Promise<void> {
   const { PDFDocument } = await import('pdf-lib');
   const output = await PDFDocument.create();
   const store = AnnotationStore.getInstance();
+  const annotations = structuredClone(store.getAllAnnotations());
 
   for (let pageNumber = 1; pageNumber <= pdfDoc.numPages; pageNumber += 1) {
     const sourcePage = await pdfDoc.getPage(pageNumber);
-    const viewport = sourcePage.getViewport({ scale: 2 });
+    const desired = sourcePage.getViewport({ scale: 2 });
+    const scale = 2 * Math.min(1, getRenderDensity(desired.width, desired.height, 1));
+    const viewport = sourcePage.getViewport({ scale });
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
@@ -19,7 +23,7 @@ export async function exportAnnotatedPdf(pdfDoc: PDFDocumentProxy, fileName: str
     await sourcePage.render({ canvas, canvasContext: ctx, viewport }).promise;
     StrokeEngine.renderStrokes(
       ctx,
-      store.getStrokesForSlide(pageNumber),
+      annotations[pageNumber] ?? [],
       canvas.width,
       canvas.height
     );
@@ -29,8 +33,9 @@ export async function exportAnnotatedPdf(pdfDoc: PDFDocumentProxy, fileName: str
     });
     const pngBytes = await pngBlob.arrayBuffer();
     const png = await output.embedPng(pngBytes);
-    const page = output.addPage([viewport.width / 2, viewport.height / 2]);
+    const page = output.addPage([viewport.width / scale, viewport.height / scale]);
     page.drawImage(png, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
+    canvas.width = canvas.height = 0;
   }
 
   const bytes = await output.save();

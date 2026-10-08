@@ -5,6 +5,8 @@ import type {
   CrowShowProjectData
 } from '../types/annotation';
 
+import { validateAnnotations } from '../utils/projectValidation';
+
 export class AnnotationStore {
   private static instance: AnnotationStore | null = null;
   private annotations: SlideAnnotationMap = {};
@@ -49,7 +51,8 @@ export class AnnotationStore {
   }
 
   public setAllAnnotations(annotations: SlideAnnotationMap): void {
-    this.annotations = { ...annotations };
+    validateAnnotations(annotations);
+    this.annotations = structuredClone(annotations);
     this.undoStack = [];
     this.redoStack = [];
     this.notify();
@@ -83,20 +86,29 @@ export class AnnotationStore {
       type: 'remove',
       slideNumber,
       strokes: strokesToRemove,
+      before: current,
     });
     this.redoStack = [];
     this.notify();
   }
 
-  public updateStroke(slideNumber: number, updatedStroke: AnnotationStroke): void {
+  public updateStroke(slideNumber: number, updatedStroke: AnnotationStroke, recordHistory = true): void {
     const current = this.annotations[slideNumber] || [];
     const index = current.findIndex((s) => s.id === updatedStroke.id);
     if (index !== -1) {
+      if (recordHistory) this.recordStrokeUpdate(slideNumber, current[index], updatedStroke);
       const copy = [...current];
       copy[index] = updatedStroke;
       this.annotations[slideNumber] = copy;
       this.notify();
     }
+  }
+
+  public recordStrokeUpdate(slideNumber: number, before: AnnotationStroke, after: AnnotationStroke): void {
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    this.undoStack.push({ type: 'update', slideNumber, strokes: [after], before: [before] });
+    this.redoStack = [];
+    this.notify();
   }
 
   public clearSlide(slideNumber: number): void {
@@ -143,7 +155,10 @@ export class AnnotationStore {
       this.redoStack.push(action);
     } else if (type === 'remove' || type === 'clear') {
       // Revert remove/clear -> restore the strokes
-      this.annotations[slideNumber] = [...current, ...strokes];
+      this.annotations[slideNumber] = action.before ?? [...current, ...strokes];
+      this.redoStack.push(action);
+    } else if (type === 'update') {
+      this.annotations[slideNumber] = current.map((stroke) => action.before?.find((saved) => saved.id === stroke.id) ?? stroke);
       this.redoStack.push(action);
     }
 
@@ -166,6 +181,9 @@ export class AnnotationStore {
       // Re-remove stroke
       const ids = new Set(strokes.map((s) => s.id));
       this.annotations[slideNumber] = current.filter((s) => !ids.has(s.id));
+      this.undoStack.push(action);
+    } else if (type === 'update') {
+      this.annotations[slideNumber] = current.map((stroke) => strokes.find((saved) => saved.id === stroke.id) ?? stroke);
       this.undoStack.push(action);
     } else if (type === 'clear') {
       // Re-clear
@@ -198,7 +216,9 @@ export class AnnotationStore {
       const key = `crowshow_annotations_${docId}`;
       const saved = localStorage.getItem(key);
       if (saved) {
-        this.annotations = JSON.parse(saved);
+        const annotations: unknown = JSON.parse(saved);
+        validateAnnotations(annotations);
+        this.annotations = annotations;
       } else {
         this.annotations = {};
       }
