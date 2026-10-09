@@ -98,6 +98,10 @@ export const App: React.FC = () => {
   const [zoomFactor, setZoomFactor] = useState<number>(1.0);
   const [zoomMode, setZoomMode] = useState<PdfZoomMode>('fit-page');
   const [displayZoom, setDisplayZoom] = useState(1);
+  const [zoomResetKey, setZoomResetKey] = useState(0);
+  const resetZoom100 = useCallback(() => {
+    setZoomMode('custom'); setZoomFactor(1); setZoomResetKey(key => key + 1);
+  }, []);
   const changeZoom = useCallback((zoom: number) => {
     setZoomMode('custom');
     setZoomFactor(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom)));
@@ -282,15 +286,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!isAutoPlaying || viewMode !== 'presentation' || !docInfo) return;
     const interval = window.setInterval(() => {
-      setCurrentSlide((slide) => {
-        if (slide < docInfo.totalSlides) return slide + 1;
-        if (settings.autoPlayLoop) return 1;
-        setIsAutoPlaying(false);
-        return slide;
-      });
+      const target = currentSlide < docInfo.totalSlides ? currentSlide + 1 : settings.autoPlayLoop ? 1 : currentSlide;
+      if (target !== currentSlide) { resetZoom100(); setCurrentSlide(target); }
+      else setIsAutoPlaying(false);
     }, settings.autoPlayIntervalSeconds * 1000);
     return () => window.clearInterval(interval);
-  }, [isAutoPlaying, viewMode, docInfo, settings.autoPlayIntervalSeconds, settings.autoPlayLoop]);
+  }, [isAutoPlaying, viewMode, currentSlide, docInfo, settings.autoPlayIntervalSeconds, settings.autoPlayLoop, resetZoom100]);
 
   const sendAudienceState = useCallback((type: 'initialize' | 'navigate' = 'navigate') => {
     const target = audienceWindowRef.current;
@@ -350,12 +351,13 @@ export const App: React.FC = () => {
       if (!docInfo) return;
       const target = Math.max(1, Math.min(docInfo.totalSlides, slideNumber));
       if (target !== currentSlide) {
+        if (viewMode === 'presentation') resetZoom100();
         soundEngine.playSlideSwitch(settings.transitionSound);
         setCurrentSlide(target);
         setScreenCurtain('none');
       }
     },
-    [docInfo, currentSlide, soundEngine, settings.transitionSound]
+    [docInfo, currentSlide, soundEngine, settings.transitionSound, viewMode, resetZoom100]
   );
 
   // Tool selection with audio feedback
@@ -369,6 +371,7 @@ export const App: React.FC = () => {
 
   // Fullscreen presentation handlers
   const handleStartPresentation = useCallback(() => {
+    resetZoom100();
     soundEngine.playBeep();
     setViewMode('presentation');
     try {
@@ -378,7 +381,7 @@ export const App: React.FC = () => {
     } catch {
       // Ignored
     }
-  }, [soundEngine]);
+  }, [soundEngine, resetZoom100]);
 
   const handleExitPresentation = useCallback(() => {
     soundEngine.playClick();
@@ -745,6 +748,7 @@ export const App: React.FC = () => {
             zoomMode={zoomMode}
             onZoomChange={changeZoom}
             onScaleChange={setDisplayZoom}
+            zoomResetKey={zoomResetKey}
             presentationMode={viewMode === 'presentation'} stylusOnly={settings.stylusOnly} onWheelNavigate={(direction) => {
               const now = performance.now();
               if (now - lastWheelNavigationRef.current < 420) return;
@@ -812,7 +816,7 @@ export const App: React.FC = () => {
 
       {/* FLOATING TOOLBAR (Presentation mode only) */}
       {viewMode === 'presentation' && (
-        <FloatingToolbar zoom={displayZoom} onZoomIn={() => changeZoom(displayZoom + 0.15)} onZoomOut={() => changeZoom(displayZoom - 0.15)} onFitPage={() => setZoomMode('fit-page')} textStyle={textStyle} onTextStyleChange={setTextStyle}
+        <FloatingToolbar zoom={displayZoom} onZoomIn={() => changeZoom(displayZoom + 0.15)} onZoomOut={() => changeZoom(displayZoom - 0.15)} onFitPage={resetZoom100} textStyle={textStyle} onTextStyleChange={setTextStyle}
           currentSlide={currentSlide}
           totalSlides={docInfo.totalSlides}
           activeTool={activeTool}

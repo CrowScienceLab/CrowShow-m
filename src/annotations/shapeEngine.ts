@@ -37,6 +37,13 @@ export class ShapeEngine {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    // Preserve signed endpoints: dragging left/up mirrors the actual stamp.
+    if (shapeType !== 'line') {
+      ctx.translate(left + (x1 < x0 ? w : 0), top + (y1 < y0 ? h : 0));
+      ctx.scale(x1 < x0 ? -1 : 1, y1 < y0 ? -1 : 1);
+      ctx.translate(-left, -top);
+    }
+
     switch (shapeType) {
       case 'line':
         this.drawLine(ctx, x0, y0, x1, y1);
@@ -63,12 +70,12 @@ export class ShapeEngine {
         break;
 
       case 'pointing-finger':
-        this.drawPointingFinger(ctx, left, top, w, h, filled, x1 >= x0);
+        this.drawPointingFinger(ctx, left, top, w, h, filled, true);
         break;
 
       case 'crow':
         if (crowHead.complete && crowHead.naturalWidth) ctx.drawImage(crowHead, left, top, w, h);
-        else this.drawCrow(ctx, left, top, w, h, filled, x1 >= x0);
+        else this.drawCrow(ctx, left, top, w, h, filled, true);
         break;
       case 'check-mark': {
         ctx.translate(left, top);ctx.scale(w/100,h/100);

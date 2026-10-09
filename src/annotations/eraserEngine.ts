@@ -48,6 +48,13 @@ export class EraserEngine {
   ): boolean {
     const pts = stroke.points;
     if (pts.length === 0) return false;
+    if (stroke.tool === 'shape' && stroke.rotation) {
+      const a = pts[0], b = pts[pts.length - 1];
+      const cx = (a.x+b.x)*canvasWidth/2, cy = (a.y+b.y)*canvasHeight/2;
+      const dx = point.x*canvasWidth-cx, dy = point.y*canvasHeight-cy;
+      const cos = Math.cos(-stroke.rotation), sin = Math.sin(-stroke.rotation);
+      point = {...point,x:(cx+dx*cos-dy*sin)/canvasWidth,y:(cy+dx*sin+dy*cos)/canvasHeight};
+    }
 
     const aspectRatio = canvasHeight / canvasWidth;
     // Normalized threshold
@@ -97,7 +104,7 @@ export class EraserEngine {
     // Shape hit testing
     if (stroke.tool === 'shape') {
       // If filled shape, hitting inside the bounding box erases it
-      if (stroke.shapeFill) {
+      if (stroke.shapeFill || ['crow','check-mark','pointing-finger'].includes(stroke.shapeType || '')) {
         return (
           point.x >= minX - normTolerance &&
           point.x <= maxX + normTolerance &&

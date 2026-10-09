@@ -219,7 +219,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         {/* Tools */}
         <div className="float-tools-group">
           <button className="float-btn" title="축소" onClick={onZoomOut}><ZoomOut size={16}/></button>
-          <button className="float-btn presentation-zoom-value" title="페이지 맞춤" onClick={onFitPage}>{Math.round(zoom * 100)}%</button>
+          <button className="float-btn presentation-zoom-value" title="100%로 초기화" onClick={onFitPage}>{Math.round(zoom * 100)}%</button>
           <button className="float-btn" title="확대" onClick={onZoomIn}><ZoomIn size={16}/></button>
           <button
             className={`float-btn ${activeTool === 'select' ? 'active' : ''}`}

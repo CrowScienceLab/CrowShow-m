@@ -20,6 +20,22 @@ function load(source, dependencies = {}, globals = {}) {
 }
 
 async function main() {
+  const { resizeShapeEdge, rotateFromDrag } = load('src/annotations/shapeTransform.ts');
+  const shape = {points:[{x:.2,y:.2},{x:.6,y:.4}],rotation:0};
+  const mirrored = resizeShapeEdge(shape,'right',{x:.6,y:.3},{x:.1,y:.3},1000,500);
+  assert(mirrored[1].x < mirrored[0].x,'crossing the left edge must mirror horizontally');
+  const inverted = resizeShapeEdge(shape,'bottom',{x:.4,y:.4},{x:.4,y:.1},1000,500);
+  assert(inverted[1].y < inverted[0].y,'crossing the top edge must invert vertically');
+  const alreadyMirrored = {points:mirrored,rotation:0};
+  const restoredShape = resizeShapeEdge(alreadyMirrored,'left',{x:.1,y:.3},{x:.7,y:.3},1000,500);
+  assert(restoredShape[1].x > restoredShape[0].x,'mirrored edges must use the correct moving endpoint');
+  assert(Math.abs(rotateFromDrag(shape,{x:.6,y:.3},{x:.4,y:.7},1000,500)-Math.PI/2)<1e-9);
+  const rotated = { ...shape,rotation:Math.PI/2 };
+  const resizedRotated = resizeShapeEdge(rotated,'right',{x:.4,y:.7},{x:.4,y:.9},1000,500);
+  const fixedPoint = (points)=>{const cx=(points[0].x+points[1].x)*500,cy=(points[0].y+points[1].y)*250;
+    return {x:cx-(points[0].y*500-cy),y:cy+(points[0].x*1000-cx)};};
+  assert(Math.abs(fixedPoint(rotated.points).x-fixedPoint(resizedRotated).x)<1e-8);
+  assert(Math.abs(fixedPoint(rotated.points).y-fixedPoint(resizedRotated).y)<1e-8);
   const { TouchGesture } = load('src/input/touchGesture.ts');
   const gesture = new TouchGesture();
   assert.equal(gesture.down(1, {x:100,y:100}), false);
@@ -207,6 +223,8 @@ async function main() {
     { ...original, points: [{ x: 'invalid', y: 0.5 }] },
   ] } }), 1));
   const { EraserEngine } = load('src/annotations/eraserEngine.ts');
+  assert(EraserEngine.hitTestStroke({x:.4,y:.6},{...original,tool:'shape',shapeType:'crow',points:shape.points,rotation:Math.PI/2},1000,500),
+    'rotated stamp must be selectable outside its old unrotated box');
   assert.equal(EraserEngine.hitTestStroke({ x: 0.2, y: 0.215 }, original, 1000, 500, 14), true,
     'eraser radius must be circular on a landscape canvas');
   assert.equal(EraserEngine.hitTestStroke({ x: 0.2, y: 0.25 }, original, 500, 1000, 14), false);

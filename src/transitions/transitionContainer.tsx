@@ -23,6 +23,7 @@ interface TransitionContainerProps {
   zoomMode?: PdfZoomMode;
   onZoomChange?: (zoom: number) => void;
   onScaleChange?: (zoom: number) => void;
+  zoomResetKey?: number;
   onWheelNavigate?: (direction: number) => void;
   presentationMode?: boolean;
   stylusOnly?: boolean;
@@ -55,6 +56,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   zoomMode = 'fit-page',
   onZoomChange,
   onScaleChange,
+  zoomResetKey = 0,
   onWheelNavigate,
   presentationMode = false, stylusOnly = false,
   activeTool,
@@ -85,6 +87,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   const resolvedSize = pageSize?.pdf === pdfDoc && pageSize.page === currentSlide
     ? pageSize : { width: 960, height: 960 / slideAspect };
   const zoomAnchor = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const previousZoomReset = useRef(zoomResetKey);
   const dragRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const touch = useRef(new TouchGesture());
   const touchBase = useRef<{ zoom: number; left: number; top: number } | null>(null);
@@ -182,7 +185,9 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     const element = scrollRef.current;
     if (!element) return;
     const previous = previousLayout.current;
-    if (previous?.pdf === pdfDoc && previous.page === currentSlide && zoomMode === 'custom') {
+    const resetting = previousZoomReset.current !== zoomResetKey;
+    previousZoomReset.current = zoomResetKey;
+    if (!resetting && previous?.pdf === pdfDoc && previous.page === currentSlide && zoomMode === 'custom') {
       const anchor = zoomAnchor.current;
       const position = getZoomScroll(previous.width, previous.height, slideWidth, slideHeight,
         element.clientWidth, element.clientHeight, anchor?.left ?? previous.left, anchor?.top ?? previous.top,
@@ -196,7 +201,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     zoomAnchor.current = null;
     previousLayout.current = { pdf: pdfDoc, page: currentSlide, width: slideWidth, height: slideHeight,
       left: element.scrollLeft, top: element.scrollTop };
-  }, [pdfDoc, currentSlide, slideWidth, slideHeight, zoomMode]);
+  }, [pdfDoc, currentSlide, slideWidth, slideHeight, zoomMode, zoomResetKey]);
 
   useEffect(() => {
     const element = scrollRef.current;

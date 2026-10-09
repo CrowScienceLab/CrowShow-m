@@ -10,6 +10,7 @@ import type {
 } from '../types/annotation';
 import { DEFAULT_TEXT_STYLE, type TextStyle } from '../types/annotation';
 import { TextStyleControls } from '../components/TextToolPopover';
+import { rotateFromDrag, resizeShapeEdge, type ShapeEdge } from './shapeTransform';
 import { StrokeEngine } from './strokeEngine';
 import { EraserEngine } from './eraserEngine';
 import { AnnotationStore } from './annotationStore';
@@ -51,7 +52,7 @@ interface AnnotationCanvasProps {
 
 function styleFromStroke(s: AnnotationStroke): TextStyle { return { ...DEFAULT_TEXT_STYLE, fontSize: s.fontSize ?? 22, fontFamily: s.fontFamily ?? DEFAULT_TEXT_STYLE.fontFamily, color: s.color, bold: s.bold ?? true, italic: s.italic ?? false, underline: s.underline ?? false, outline: s.outline ?? false, shadow: s.shadow ?? false }; }
 
-type DragMode = 'none' | 'move' | 'rotate' | 'resize-tl' | 'resize-tr' | 'resize-bl' | 'resize-br';
+type DragMode = 'none' | 'move' | 'rotate' | 'resize-tl' | 'resize-tr' | 'resize-bl' | 'resize-br' | 'resize-left' | 'resize-right' | 'resize-top' | 'resize-bottom';
 
 export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   textStyle = DEFAULT_TEXT_STYLE, onTextStyleChange,
@@ -201,7 +202,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // 4 Corner resize handles
+        // Shape corners rotate; blue midpoint handles resize and reflect.
         const handleRadius = 5;
         const corners = [
           { x: minX, y: minY },
@@ -213,13 +214,19 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         corners.forEach((c) => {
           ctx.beginPath();
           ctx.arc(c.x, c.y, handleRadius, 0, Math.PI * 2);
-          ctx.fillStyle = '#3b82f6';
+          ctx.fillStyle = stroke.tool === 'shape' ? '#10b981' : '#3b82f6';
           ctx.fill();
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1.5;
           ctx.stroke();
         });
 
+        if (stroke.tool === 'shape') {
+          ctx.fillStyle = '#3b82f6';
+          for (const [x,y] of [[minX,cy],[maxX,cy],[cx,minY],[cx,maxY]]) {
+            ctx.fillRect(x-4,y-4,8,8); ctx.strokeRect(x-4,y-4,8,8);
+          }
+        }
         ctx.restore();
       }
     }
@@ -374,6 +381,13 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     }
 
     // 2. Corner handles check
+    if (stroke.tool === 'shape') {
+      if ([[minX,minY],[maxX,minY],[minX,maxY],[maxX,maxY]]
+        .some(([x,y]) => Math.hypot(localX-x,localY-y) <= hitDist)) return 'rotate';
+      for (const [x,y,edge] of [[minX,cy,'left'],[maxX,cy,'right'],[cx,minY,'top'],[cx,maxY,'bottom']] as const) {
+        if (Math.hypot(localX-x,localY-y) <= hitDist) return `resize-${edge}`;
+      }
+    }
     if (Math.hypot(localX - minX, localY - minY) <= hitDist) return 'resize-tl';
     if (Math.hypot(localX - maxX, localY - minY) <= hitDist) return 'resize-tr';
     if (Math.hypot(localX - minX, localY - maxY) <= hitDist) return 'resize-bl';
@@ -528,7 +542,8 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
 
       if (dragModeRef.current === 'rotate') {
         // Calculate angle from center to current mouse position
-        const angle = Math.atan2(pt.y * height - cy, pt.x * width - cx) + Math.PI / 2;
+        const angle = orig.tool === 'shape' ? rotateFromDrag(orig,startPt,pt,width,height)
+          : (orig.rotation || 0) + Math.atan2(pt.y * height - cy,pt.x * width - cx) - Math.atan2(startPt.y * height - cy,startPt.x * width - cx);
         const updated = { ...current, rotation: angle };
         annotationStore.updateStroke(slideNumber, updated, false);
         redraw();
@@ -550,6 +565,11 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
       }
 
       if (dragModeRef.current.startsWith('resize-')) {
+        if (orig.tool === 'shape') {
+          const edge = dragModeRef.current.slice(7) as ShapeEdge;
+          const updated = { ...current, points: resizeShapeEdge(orig,edge,startPt,pt,width,height) };
+          annotationStore.updateStroke(slideNumber,updated,false); redraw(); return;
+        }
         if (orig.tool === 'text') {
           const origBounds = getStrokeBounds(orig);
           const origFontSize = orig.fontSize || 22;
@@ -970,6 +990,16 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
           onMouseDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {selectedStroke.tool === 'shape' && <>
+            <button title="좌우 반전" aria-label="좌우 반전" onClick={() => {
+              const pts = selectedStroke.points, sum = pts[0].x+pts[pts.length-1].x;
+              annotationStore.updateStroke(slideNumber,{...selectedStroke,points:pts.map(p=>({...p,x:sum-p.x}))});
+            }}>↔</button>
+            <button title="상하 반전" aria-label="상하 반전" onClick={() => {
+              const pts = selectedStroke.points, sum = pts[0].y+pts[pts.length-1].y;
+              annotationStore.updateStroke(slideNumber,{...selectedStroke,points:pts.map(p=>({...p,y:sum-p.y}))});
+            }}>↕</button>
+          </>}
           {selectedStroke.tool === 'text' && (
             <button
               type="button"
