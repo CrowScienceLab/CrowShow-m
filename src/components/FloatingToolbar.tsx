@@ -24,6 +24,8 @@ import {
   Type,
   Play,
   Pause,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react';
 
 interface FloatingToolbarProps {
@@ -97,16 +99,23 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   isAutoPlaying = false,
   onToggleAutoPlay,
 }) => {
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
   const [showColorPopover, setShowColorPopover] = useState(false);
   const [showShapePopover, setShowShapePopover] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
   const mobileRuntime = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const swipeStart = useRef(0);
+  const swiped = useRef(false);
+  const keepVisible = () => {
+    setIsVisible(true);
+    if (hideTimerRef.current !== null) clearTimeout(hideTimerRef.current);
+    if (!showColorPopover && !showShapePopover) hideTimerRef.current = window.setTimeout(() => setIsVisible(false), autoHideDelayMs);
+  };
 
   // Mouse movement listener to auto-hide / auto-show (don't auto-hide when popover is open)
   useEffect(() => {
-    if (mobileRuntime) return;
     const handleMouseMove = () => {
+      if (mobileRuntime) return;
       setIsVisible(true);
       if (hideTimerRef.current !== null) {
         clearTimeout(hideTimerRef.current);
@@ -119,7 +128,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
     };
 
     window.addEventListener('pointermove', handleMouseMove);
-    if (!showColorPopover && !showShapePopover) {
+    if (isVisible && !showColorPopover && !showShapePopover) {
       hideTimerRef.current = window.setTimeout(() => {
         setIsVisible(false);
       }, autoHideDelayMs);
@@ -131,7 +140,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         clearTimeout(hideTimerRef.current);
       }
     };
-  }, [autoHideDelayMs, showColorPopover, showShapePopover, mobileRuntime]);
+  }, [autoHideDelayMs, showColorPopover, showShapePopover, mobileRuntime, isVisible]);
 
   const initialColorTab =
     activeTool === 'highlighter'
@@ -141,13 +150,21 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       : 'pen';
 
   return (
+    <>
+    <button className="presentation-toolbar-handle" title={isVisible ? '발표 도구 접기' : '발표 도구 펼치기'} aria-expanded={isVisible}
+      onPointerDown={(event) => { swiped.current = false; swipeStart.current = event.clientY; event.currentTarget.setPointerCapture(event.pointerId); }}
+      onPointerUp={(event) => { if (Math.abs(event.clientY - swipeStart.current) > 12) { swiped.current = true; setIsVisible(event.clientY < swipeStart.current); } }}
+      onClick={() => { if (!swiped.current) setIsVisible((visible) => !visible); }}>{isVisible ? <ChevronDown size={16} /> : <ChevronUp size={16} />}</button>
     <div
-      className={`floating-toolbar-wrapper ${mobileRuntime || isVisible ? 'visible' : 'hidden'}`}
+      className={`floating-toolbar-wrapper ${isVisible ? 'visible' : 'hidden'}`}
+      inert={!isVisible}
+      onPointerDown={keepVisible}
       onMouseEnter={() => {
         setIsVisible(true);
         if (hideTimerRef.current !== null) clearTimeout(hideTimerRef.current);
       }}
       onMouseLeave={() => {
+        if (mobileRuntime) return;
         if (!showColorPopover && !showShapePopover) {
           hideTimerRef.current = window.setTimeout(() => {
             setIsVisible(false);
@@ -415,5 +432,6 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         </div>
       </div>
     </div>
+    </>
   );
 };

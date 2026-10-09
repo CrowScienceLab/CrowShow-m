@@ -143,6 +143,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
           />
           <span className="custom-color-preview" style={{ backgroundColor: currentColor }} />
         </label>
+        <button className="btn-text-sm" onClick={onClose}>닫기</button>
       </div>
 
       {/* Swatches Grid */}
@@ -161,7 +162,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
       {/* Thickness Slider (Pen & Highlighter only) */}
       {activeTab !== 'laser' && (
         <>
-          <div className="popover-section-title" style={{ marginTop: '14px' }}>
+          <div className="popover-section-title" style={{ marginTop: '6px' }}>
             선 굵기: {currentWidth}px
           </div>
           <div className="width-slider-row">
@@ -202,11 +203,6 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
         </div>
       )}
 
-      <div className="popover-footer">
-        <button className="btn-text-sm" onClick={onClose}>
-          닫기
-        </button>
-      </div>
     </div>
     </PopoverPortal>
   );

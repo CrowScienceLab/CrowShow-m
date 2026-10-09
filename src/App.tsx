@@ -121,7 +121,13 @@ export const App: React.FC = () => {
   const [shapeFill, setShapeFill] = useState<boolean>(false);
 
   // --- UI TOGGLES & MODALS ---
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => window.innerWidth > 600);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => window.innerWidth > 600 && window.innerWidth > window.innerHeight);
+  useEffect(() => {
+    const portrait = window.matchMedia('(orientation: portrait)');
+    const collapse = () => { if (portrait.matches) setIsSidebarOpen(false); };
+    portrait.addEventListener('change', collapse);
+    return () => portrait.removeEventListener('change', collapse);
+  }, []);
   const [showGoToModal, setShowGoToModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
@@ -689,6 +695,7 @@ export const App: React.FC = () => {
             soundEngine.setEnabled(transitionSound !== 'none');
             setIsSoundEnabled(transitionSound !== 'none');
             setSettings((current) => ({ ...current, transitionSound }));
+            soundEngine.playSlideSwitch(transitionSound);
           }}
           onUndo={() => { soundEngine.playClick(); annotationStore.undo(); }}
           onRedo={() => { soundEngine.playClick(); annotationStore.redo(); }}
@@ -714,7 +721,7 @@ export const App: React.FC = () => {
               soundEngine.playClick();
               setIsSidebarOpen(!isSidebarOpen);
             }}
-            onSelectSlide={handleNavigate}
+            onSelectSlide={(slide) => { handleNavigate(slide); if (window.matchMedia('(orientation: portrait)').matches) setIsSidebarOpen(false); }}
           />
         )}
 

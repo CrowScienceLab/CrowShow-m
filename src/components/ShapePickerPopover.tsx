@@ -62,6 +62,7 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
             채우기
           </button>
         </div>
+        <button className="btn-text-sm" onClick={onClose}>닫기</button>
       </div>
 
       {/* Shapes Grid */}
@@ -87,11 +88,6 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
         💡 드래그하여 슬라이드에 그리고, Shift를 누르면 1:1 정비율로 고정됩니다.
       </div>
 
-      <div className="popover-footer">
-        <button className="btn-text-sm" onClick={onClose}>
-          닫기
-        </button>
-      </div>
     </div>
     </PopoverPortal>
   );
