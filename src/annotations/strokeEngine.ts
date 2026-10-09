@@ -60,13 +60,16 @@ export class StrokeEngine {
       const y = p.y * canvasHeight;
       const size = stroke.fontSize || Math.max(18, stroke.width * 5);
       const font = stroke.fontFamily || "system-ui, sans-serif";
-      ctx.font = `600 ${size}px ${font}`;
+      ctx.font = `${stroke.italic?'italic ':''}${stroke.bold===undefined?600:stroke.bold?700:400} ${size}px ${font}`;
       ctx.fillStyle = stroke.color;
+      if(stroke.shadow){ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=Math.max(2,size*.12);ctx.shadowOffsetX=2;ctx.shadowOffsetY=2;}
       ctx.textBaseline = 'top';
       const lines = stroke.text.split('\n');
       const lineHeight = size * 1.35;
       lines.forEach((line, idx) => {
+        if(stroke.outline){ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1,size*.08);ctx.lineJoin='round';ctx.strokeText(line,x,y+idx*lineHeight);}
         ctx.fillText(line, x, y + idx * lineHeight);
+        if(stroke.underline){ctx.strokeStyle=stroke.color;ctx.lineWidth=Math.max(1,size*.06);ctx.beginPath();ctx.moveTo(x,y+idx*lineHeight+size*1.1);ctx.lineTo(x+ctx.measureText(line).width,y+idx*lineHeight+size*1.1);ctx.stroke();}
       });
       ctx.restore();
       return;

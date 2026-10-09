@@ -2266,3 +2266,27 @@ input,textarea { user-select: text; -webkit-user-select: text; }
 .popover-shade .shape-item-label { display: none; }
 .popover-shade .shape-popover-card .popover-header-row { margin: 0; }
 .popover-shade .popover-section-title { font-size: 9px; }
+
+.popover-shade .color-popover-card.tool-specific-menu { display: block; width: 252px; padding: 4px; }
+.text-tool-popover { width: 252px; padding: 4px; border: 1px solid var(--border-medium); border-radius: 5px; background: var(--bg-elevated); }
+.tool-color-palette { display: flex; align-items: center; gap: 5px; margin: 3px 0; }
+.large-color-swatch { flex: 0 0 28px; width: 28px; height: 30px; border: 1px solid #9ca3af; border-radius: 2px; }
+.tool-color-grid { display: grid; grid-template-columns: repeat(12, 14px); gap: 1px; }
+.tool-color-swatch { width: 14px; height: 14px; border: 1px solid #9ca3af; border-radius: 1px; padding: 0; }
+.tool-color-swatch.active { outline: 1px solid white; outline-offset: -2px; }
+.tool-option-row { display: flex; align-items: center; gap: 3px; min-height: 18px; }
+.tool-option-row input[type=range] { flex: 1; min-width: 0; height: 15px; accent-color: var(--accent-primary); }
+.tool-option-row input[type=number] { width: 35px; padding: 1px; }
+.tool-option-row select { width: 48px; padding: 1px; }
+.tool-option-row button { min-width: 20px; height: 20px; }
+.tool-specific-menu button,.tool-option-row button,.tool-option-row input,.tool-option-row select,.tool-option-row output { font-size: 9px; }
+.tool-option-row button.active { background: #2563eb; color: white; }
+.text-style-controls { max-width: 100%; }
+.text-style-controls .tool-option-row input,.text-style-controls .tool-option-row select { background: #f8fafc; color: #111827; }
+.custom-color-backdrop { position: fixed; inset: 0; z-index: 30000; display: grid; place-items: center; background: #0005; padding: 8px; }
+.custom-color-dialog { width: 260px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; background: #f8fafc; color: #111827; padding: 12px; border-radius: 8px; display: grid; gap: 6px; font-size: 12px; }
+.color-saturation-field { height: 120px; background-image: linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent); touch-action: none; cursor: crosshair; }
+.custom-color-dialog label { display: flex; gap: 5px; align-items: center; }
+.custom-color-dialog input { min-width: 0; flex: 1; color: #111827; background: white; }
+.custom-color-sample { width: 100%; height: 16px; border: 1px solid #9ca3af; }
+.custom-color-dialog button { padding: 4px 10px; margin-right: 6px; border: 1px solid #9ca3af; color: #111827; }

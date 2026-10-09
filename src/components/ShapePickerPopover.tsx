@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
+import { ColorPalette } from './ColorPalette';
+import { crowHeadUrl } from '../annotations/shapeAssets';
 import { PopoverPortal } from './PopoverPortal';
 import type { ShapeType } from '../types/annotation';
 import {
@@ -8,11 +10,11 @@ import {
   Star,
   Heart,
   MessageSquare,
-  Hand,
-  Feather,
 } from 'lucide-react';
 
 interface ShapePickerPopoverProps {
+  color: string;
+  onColorChange: (color: string) => void;
   currentShape: ShapeType;
   isFilled: boolean;
   onSelectShape: (shape: ShapeType) => void;
@@ -21,6 +23,9 @@ interface ShapePickerPopoverProps {
   placement?: 'bottom' | 'top';
 }
 
+function CheckStamp({size=20,className}:{size?:number;className?:string}){const id=useId();return <svg width={size} height={size} viewBox="0 0 100 100" className={className}><defs><linearGradient id={id} x2="0" y2="1"><stop stopColor="#bbf7d0"/><stop offset=".35" stopColor="#22c55e"/><stop offset="1" stopColor="#166534"/></linearGradient></defs><path d="M8 53 L25 36 L43 58 L79 14 L95 28 L44 96 Z" fill="#14532d"/><path d="M8 48 L25 31 L43 53 L79 9 L95 23 L44 91 Z" fill={`url(#${id})`} stroke="#dcfce7" strokeWidth="1.5"/></svg>;}
+function CrowStamp({size=20,className}:{size?:number;className?:string}){return <img src={crowHeadUrl} width={size} height={size} className={className} alt="노란 부리 까마귀 얼굴"/>;}
+
 const SHAPES: { type: ShapeType; label: string; icon: React.FC<{ size?: number; className?: string }> }[] = [
   { type: 'rectangle', label: '사각형', icon: Square },
   { type: 'circle', label: '원 / 타원', icon: Circle },
@@ -28,8 +33,8 @@ const SHAPES: { type: ShapeType; label: string; icon: React.FC<{ size?: number; 
   { type: 'star', label: '별', icon: Star },
   { type: 'heart', label: '하트', icon: Heart },
   { type: 'speech-bubble', label: '말풍선', icon: MessageSquare },
-  { type: 'pointing-finger', label: '검지 손가락', icon: Hand },
-  { type: 'crow', label: '까마귀 (Crow)', icon: Feather },
+  { type: 'check-mark', label: '입체 체크 표시', icon: CheckStamp },
+  { type: 'crow', label: '까마귀 얼굴', icon: CrowStamp },
 ];
 
 export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
@@ -38,6 +43,7 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
   onSelectShape,
   onToggleFill,
   onClose,
+  color, onColorChange,
   placement = 'bottom',
 }) => {
   return (
@@ -64,6 +70,8 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
         </div>
         <button className="btn-text-sm" onClick={onClose}>닫기</button>
       </div>
+
+      <ColorPalette color={color} onChange={onColorChange}/>
 
       {/* Shapes Grid */}
       <div className="shape-grid">

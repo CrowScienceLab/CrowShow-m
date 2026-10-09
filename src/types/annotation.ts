@@ -8,6 +8,7 @@ export type ShapeType =
   | 'heart'
   | 'speech-bubble'
   | 'pointing-finger'
+  | 'check-mark'
   | 'crow';
 
 export interface NormalizedPoint {
@@ -30,9 +31,20 @@ export interface AnnotationStroke {
   text?: string; // Text content if tool === 'text'
   fontSize?: number; // Font size in pixels
   fontFamily?: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  outline?: boolean;
+  shadow?: boolean;
   slideNumber: number;
   createdAt: number;
 }
+
+export interface TextStyle {
+  fontSize: number; fontFamily: string; color: string;
+  bold: boolean; italic: boolean; underline: boolean; outline: boolean; shadow: boolean;
+}
+export const DEFAULT_TEXT_STYLE: TextStyle = { fontSize: 22, fontFamily: 'system-ui, sans-serif', color: '#ef4444', bold: false, italic: false, underline: false, outline: false, shadow: false };
 
 export interface SlideAnnotationMap {
   [slideNumber: number]: AnnotationStroke[];

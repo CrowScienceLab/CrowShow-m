@@ -2,7 +2,7 @@ import type { CrowShowProjectData, SlideAnnotationMap } from '../types/annotatio
 
 const transitions = new Set(['none', 'fade', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'zoom', 'dissolve', 'chalkboard']);
 const tools = new Set(['pen', 'highlighter', 'shape', 'text']);
-const shapes = new Set(['circle', 'rectangle', 'line', 'star', 'heart', 'speech-bubble', 'pointing-finger', 'crow']);
+const shapes = new Set(['circle', 'rectangle', 'line', 'star', 'heart', 'speech-bubble', 'pointing-finger', 'check-mark', 'crow']);
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -22,6 +22,8 @@ export function validateAnnotations(value: unknown): asserts value is SlideAnnot
           || (point.pressure !== undefined && !finite(point.pressure)))
         || (stroke.rotation !== undefined && !finite(stroke.rotation))
         || (stroke.fontSize !== undefined && (!finite(stroke.fontSize) || stroke.fontSize <= 0))
+        || ['bold','italic','underline','outline','shadow'].some(key=>stroke[key]!==undefined&&typeof stroke[key]!=='boolean')
+        || (stroke.fontFamily !== undefined && typeof stroke.fontFamily !== 'string')
         || (stroke.tool === 'text' && typeof stroke.text !== 'string')
         || (stroke.tool === 'shape' && !shapes.has(String(stroke.shapeType)))) throw new Error('Invalid stroke');
       ids.add(stroke.id);

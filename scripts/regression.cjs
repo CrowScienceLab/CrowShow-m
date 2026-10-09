@@ -167,6 +167,20 @@ async function main() {
   assert.equal(store.getStrokesForSlide(1).map(s => s.id).join(','), 'a,c', 'invalid import must not modify current annotations');
   const project = { totalSlides: 1, settings: { transitionType: 'none', transitionDuration: 0 }, annotations: {} };
   assert.equal(validation.parseProject(JSON.stringify(project), 1).settings.transitionDuration, 0);
+  const styledText = { ...original, tool: 'text', text: '한글', fontSize: 32,
+    fontFamily: 'serif', bold: true, italic: true, underline: true, outline: true, shadow: true };
+  const styledProject = { ...project, annotations: { 1: [styledText] } };
+  const restored = validation.parseProject(JSON.stringify(styledProject), 1).annotations[1][0];
+  assert.equal(restored.text, '한글');
+  for (const style of ['bold', 'italic', 'underline', 'outline', 'shadow']) {
+    assert.equal(restored[style], true, 'text formatting must survive project serialization');
+    assert.throws(() => validation.parseProject(JSON.stringify({ ...project,
+      annotations: { 1: [{ ...styledText, [style]: 'yes' }] } }), 1));
+  }
+  for (const shapeType of ['pointing-finger', 'check-mark', 'crow']) {
+    validation.parseProject(JSON.stringify({ ...project,
+      annotations: { 1: [{ ...original, tool: 'shape', shapeType }] } }), 1);
+  }
   assert.throws(() => validation.parseProject(JSON.stringify(project), 2));
   assert.throws(() => validation.parseProject(JSON.stringify({ ...project, speakerNotes: { 2: 'bad' } }), 1));
   assert.throws(() => validation.parseProject(JSON.stringify({ ...project, annotations: { 1: [

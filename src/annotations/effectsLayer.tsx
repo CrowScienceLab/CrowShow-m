@@ -7,6 +7,7 @@ interface EffectsLayerProps {
   width: number;
   height: number;
   laserState: LaserPointerState;
+  laserWidth?: number;
   spotlightState: SpotlightState;
   screenCurtain: ScreenCurtain;
   sourceCanvasRef?: React.RefObject<HTMLCanvasElement | null>;
@@ -16,6 +17,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
   width,
   height,
   laserState,
+  laserWidth = 4,
   spotlightState,
   screenCurtain,
   sourceCanvasRef,
@@ -165,7 +167,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
             ctx.moveTo(x0, y0);
             ctx.lineTo(x1, y1);
             ctx.strokeStyle = getLaserGlowColor(baseColor, alpha * 0.42);
-            ctx.lineWidth = Math.max(0.8, 4 * alpha);
+            ctx.lineWidth = Math.max(0.8, laserWidth * alpha);
             ctx.stroke();
 
             // Fine bright center line
@@ -173,7 +175,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
             ctx.moveTo(x0, y0);
             ctx.lineTo(x1, y1);
             ctx.strokeStyle = getLaserGlowColor('#ffffff', alpha * 0.72);
-            ctx.lineWidth = Math.max(0.65, 1.35 * alpha);
+            ctx.lineWidth = Math.max(0.65, laserWidth * 0.3375 * alpha);
             ctx.stroke();
           }
         }
@@ -184,7 +186,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
           const ly = laserState.y * height;
 
           // Compact laser dot: a tiny bright center fading radially outward.
-          const dotRadius = 6;
+          const dotRadius = Math.max(2, laserWidth * 1.5);
           const coreGlow = ctx.createRadialGradient(lx, ly, 0, lx, ly, dotRadius);
           coreGlow.addColorStop(0, 'rgba(255, 255, 255, 1)');
           coreGlow.addColorStop(0.14, getLaserGlowColor(baseColor, 1));
@@ -213,7 +215,7 @@ export const EffectsLayer: React.FC<EffectsLayerProps> = ({
         cancelAnimationFrame(animFrameIdRef.current);
       }
     };
-  }, [width, height, canvasDensity, laserState, spotlightState, screenCurtain, sourceCanvasRef]);
+  }, [width, height, canvasDensity, laserState, laserWidth, spotlightState, screenCurtain, sourceCanvasRef]);
 
   return (
     <canvas

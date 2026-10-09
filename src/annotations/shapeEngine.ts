@@ -1,4 +1,5 @@
 import type { ShapeType, NormalizedPoint } from '../types/annotation';
+import { crowHead } from './shapeAssets';
 
 export class ShapeEngine {
   /**
@@ -66,8 +67,17 @@ export class ShapeEngine {
         break;
 
       case 'crow':
-        this.drawCrow(ctx, left, top, w, h, filled, x1 >= x0);
+        if (crowHead.complete && crowHead.naturalWidth) ctx.drawImage(crowHead, left, top, w, h);
+        else this.drawCrow(ctx, left, top, w, h, filled, x1 >= x0);
         break;
+      case 'check-mark': {
+        ctx.translate(left, top);ctx.scale(w/100,h/100);
+        const path = new Path2D('M8 48 L25 31 L43 53 L79 9 L95 23 L44 91 Z');
+        ctx.save();ctx.translate(0,5);ctx.fillStyle='#14532d';ctx.fill(path);ctx.restore();
+        const gradient=ctx.createLinearGradient(0,0,0,95);gradient.addColorStop(0,'#bbf7d0');gradient.addColorStop(.35,color);gradient.addColorStop(1,'#166534');ctx.fillStyle=gradient;ctx.fill(path);
+        ctx.strokeStyle='#dcfce7';ctx.lineWidth=1.5;ctx.stroke(path);
+        break;
+      }
     }
 
     ctx.restore();

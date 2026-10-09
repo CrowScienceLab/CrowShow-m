@@ -3,8 +3,10 @@ import { AnnotationStore } from '../annotations/annotationStore';
 import { StrokeEngine } from '../annotations/strokeEngine';
 import { getRenderDensity } from '../pdf/pdfViewport';
 import { saveBlob } from './saveBlob';
+import { shapeAssetsReady } from '../annotations/shapeAssets';
 
 export async function exportAnnotatedPdf(pdfDoc: PDFDocumentProxy, fileName: string): Promise<void> {
+  await shapeAssetsReady;
   const { PDFDocument } = await import('pdf-lib');
   const output = await PDFDocument.create();
   const store = AnnotationStore.getInstance();

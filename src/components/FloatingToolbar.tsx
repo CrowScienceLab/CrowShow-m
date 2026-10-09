@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
-import type { ToolType, ShapeType } from '../types/annotation';
+import type { ToolType, ShapeType, TextStyle } from '../types/annotation';
 import type { ScreenCurtain } from '../types/presentation';
 import { ColorPickerPopover } from './ColorPickerPopover';
+import { TextToolPopover } from './TextToolPopover';
 import { ShapePickerPopover } from './ShapePickerPopover';
 import {
   MousePointer,
@@ -20,7 +21,6 @@ import {
   Volume2,
   VolumeX,
   Shapes,
-  Palette,
   Type,
   Play,
   Pause,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 
 interface FloatingToolbarProps {
+  textStyle: TextStyle; onTextStyleChange: (style: TextStyle) => void;
   currentSlide: number;
   totalSlides: number;
   activeTool: ToolType;
@@ -37,6 +38,8 @@ interface FloatingToolbarProps {
   highlighterColor: string;
   highlighterWidth: number;
   laserColor: string;
+  laserWidth: number;
+  onLaserWidthChange: (width: number) => void;
   shapeType: ShapeType;
   shapeFill: boolean;
   screenCurtain: ScreenCurtain;
@@ -65,6 +68,7 @@ interface FloatingToolbarProps {
 }
 
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
+  textStyle, onTextStyleChange,
   currentSlide,
   totalSlides,
   activeTool,
@@ -73,6 +77,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   highlighterColor,
   highlighterWidth,
   laserColor,
+  laserWidth, onLaserWidthChange,
   shapeType,
   shapeFill,
   screenCurtain,
@@ -102,6 +107,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   const [isVisible, setIsVisible] = useState(false);
   const [showColorPopover, setShowColorPopover] = useState(false);
   const [showShapePopover, setShowShapePopover] = useState(false);
+  const [showTextPopover, setShowTextPopover] = useState(false);
   const hideTimerRef = useRef<number | null>(null);
   const mobileRuntime = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const swipeStart = useRef(0);
@@ -109,7 +115,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   const keepVisible = () => {
     setIsVisible(true);
     if (hideTimerRef.current !== null) clearTimeout(hideTimerRef.current);
-    if (!showColorPopover && !showShapePopover) hideTimerRef.current = window.setTimeout(() => setIsVisible(false), autoHideDelayMs);
+    if (!showColorPopover && !showShapePopover && !showTextPopover) hideTimerRef.current = window.setTimeout(() => setIsVisible(false), autoHideDelayMs);
   };
 
   // Mouse movement listener to auto-hide / auto-show (don't auto-hide when popover is open)
@@ -120,7 +126,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       if (hideTimerRef.current !== null) {
         clearTimeout(hideTimerRef.current);
       }
-      if (!showColorPopover && !showShapePopover) {
+      if (!showColorPopover && !showShapePopover && !showTextPopover) {
         hideTimerRef.current = window.setTimeout(() => {
           setIsVisible(false);
         }, autoHideDelayMs);
@@ -128,7 +134,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
     };
 
     window.addEventListener('pointermove', handleMouseMove);
-    if (isVisible && !showColorPopover && !showShapePopover) {
+    if (isVisible && !showColorPopover && !showShapePopover && !showTextPopover) {
       hideTimerRef.current = window.setTimeout(() => {
         setIsVisible(false);
       }, autoHideDelayMs);
@@ -140,7 +146,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         clearTimeout(hideTimerRef.current);
       }
     };
-  }, [autoHideDelayMs, showColorPopover, showShapePopover, mobileRuntime, isVisible]);
+  }, [autoHideDelayMs, showColorPopover, showShapePopover, showTextPopover, mobileRuntime, isVisible]);
 
   const [colorAnchor, setColorAnchor] = useState<HTMLButtonElement | null>(null);
   const initialColorTab =
@@ -166,7 +172,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       }}
       onMouseLeave={() => {
         if (mobileRuntime) return;
-        if (!showColorPopover && !showShapePopover) {
+        if (!showColorPopover && !showShapePopover && !showTextPopover) {
           hideTimerRef.current = window.setTimeout(() => {
             setIsVisible(false);
           }, 1500);
@@ -213,6 +219,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             className={`float-btn ${activeTool === 'select' ? 'active' : ''}`}
             onClick={() => {
               onSelectTool('select');
+              setShowTextPopover(false);
               setShowShapePopover(false);
               setShowColorPopover(false);
             }}
@@ -227,6 +234,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               setColorAnchor(event.currentTarget);
               setShowColorPopover(true);
               onSelectTool('pen');
+              setShowTextPopover(false);
               setShowShapePopover(false);
             }}
             title="펜 필기 (P)"
@@ -241,6 +249,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               setColorAnchor(event.currentTarget);
               setShowColorPopover(true);
               onSelectTool('highlighter');
+              setShowTextPopover(false);
               setShowShapePopover(false);
             }}
             title="형광펜 (H)"
@@ -249,29 +258,18 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             <span className="tool-indicator-dot" style={{ backgroundColor: highlighterColor }} />
           </button>
 
-          {/* Text Annotation Tool */}
-          <button
-            className={`float-btn ${activeTool === 'text' ? 'active' : ''}`}
-            onClick={() => {
-              onSelectTool('text');
-              setShowShapePopover(false);
-            }}
-            title="텍스트 입력 - 시스템 기본 글꼴 (T)"
-          >
-            <Type size={17} />
-            <span className="tool-indicator-dot" style={{ backgroundColor: penColor }} />
-          </button>
-
+          <div className="popover-anchor"><button className={`float-btn ${activeTool === 'text' ? 'active' : ''}`} title="텍스트 입력 (T)" onClick={() => { onSelectTool('text'); setShowTextPopover(!showTextPopover); setShowColorPopover(false); setShowShapePopover(false); }}><Type size={17}/></button>{showTextPopover && <TextToolPopover style={textStyle} onChange={onTextStyleChange} onClose={() => setShowTextPopover(false)}/>}</div>
           {/* Shape Tool Button */}
           <div className="popover-anchor" style={{ position: 'relative' }}>
             <button
               className={`float-btn ${activeTool === 'shape' ? 'active' : ''}`}
               onClick={() => {
                 onSelectTool('shape');
+                setShowTextPopover(false);
                 setShowShapePopover(!showShapePopover);
                 setShowColorPopover(false);
               }}
-              title="도형 그리기 (원, 사각, 직선, 별, 하트, 말풍선, 손가락, 까마귀)"
+              title="도형 그리기 (원, 사각, 직선, 별, 하트, 말풍선, 체크 표시, 까마귀 얼굴)"
             >
               <Shapes size={17} />
               <span
@@ -283,6 +281,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             {showShapePopover && (
               <div style={{ position: 'absolute', bottom: '110%', left: '50%', transform: 'translateX(-50%)' }}>
                 <ShapePickerPopover
+                  color={penColor} onColorChange={onPenColorChange}
                   currentShape={shapeType}
                   isFilled={shapeFill}
                   placement="top"
@@ -301,6 +300,8 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             className={`float-btn ${activeTool === 'eraser' ? 'active' : ''}`}
             onClick={() => {
               onSelectTool('eraser');
+              setShowTextPopover(false);
+              setShowColorPopover(false);
               setShowShapePopover(false);
             }}
             title="획 단위 지우개 (E)"
@@ -314,6 +315,8 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               setColorAnchor(event.currentTarget);
               setShowColorPopover(true);
               onSelectTool('laser');
+              setShowTextPopover(false);
+              setShowShapePopover(false);
               setShowShapePopover(false);
             }}
             title="레이저 포인터 (L) - 잔상 궤적"
@@ -325,6 +328,8 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             className={`float-btn ${activeTool === 'spotlight' ? 'active' : ''}`}
             onClick={() => {
               onSelectTool('spotlight');
+              setShowTextPopover(false);
+              setShowColorPopover(false);
               setShowShapePopover(false);
             }}
             title="스포트라이트 조명 (S)"
@@ -334,17 +339,6 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
           {/* Color Popover Button */}
           <div className="popover-anchor" style={{ position: 'relative' }}>
-            <button
-              className={`float-btn ${showColorPopover ? 'active' : ''}`}
-              onClick={(event) => {
-                setColorAnchor(event.currentTarget);
-                setShowColorPopover(!showColorPopover);
-                setShowShapePopover(false);
-              }}
-              title="색상표 및 선 굵기 조절"
-            >
-              <Palette size={17} />
-            </button>
 
             {showColorPopover && (
               <div style={{ position: 'absolute', bottom: '110%', left: '50%', transform: 'translateX(-50%)' }}>
@@ -354,6 +348,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                   highlighterColor={highlighterColor}
                   highlighterWidth={highlighterWidth}
                   laserColor={laserColor}
+                  laserWidth={laserWidth} onLaserWidthChange={onLaserWidthChange}
                   initialTab={initialColorTab}
                   onPenColorChange={onPenColorChange}
                   onPenWidthChange={onPenWidthChange}

@@ -8,8 +8,11 @@ import { AnnotationCanvas } from '../annotations/annotationCanvas';
 import { EffectsLayer } from '../annotations/effectsLayer';
 import { TransitionEngine } from './transitionEngine';
 import './transitionStyles.css';
+import { DEFAULT_TEXT_STYLE, type TextStyle } from '../types/annotation';
 
 interface TransitionContainerProps {
+  textStyle?: TextStyle;
+  onTextStyleChange?: (style: TextStyle) => void;
   pdfDoc: PDFDocumentProxy;
   currentSlide: number;
   slideAspect?: number;
@@ -26,6 +29,7 @@ interface TransitionContainerProps {
   highlighterColor: string;
   highlighterWidth: number;
   laserColor: string;
+  laserWidth?: number;
   spotlightRadius: number;
   shapeType?: ShapeType;
   shapeFill?: boolean;
@@ -38,6 +42,7 @@ interface TransitionContainerProps {
 }
 
 export const TransitionContainer: React.FC<TransitionContainerProps> = ({
+  textStyle = DEFAULT_TEXT_STYLE, onTextStyleChange,
   pdfDoc,
   currentSlide,
   slideAspect = 16 / 9,
@@ -54,6 +59,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   highlighterColor,
   highlighterWidth,
   laserColor,
+  laserWidth = 4,
   spotlightRadius,
   shapeType = 'rectangle',
   shapeFill = false,
@@ -335,7 +341,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
         <canvas ref={primaryCanvasRef} className="pdf-canvas" />
 
         {/* Interactive Annotation Canvas */}
-        <AnnotationCanvas
+        <AnnotationCanvas textStyle={textStyle} onTextStyleChange={onTextStyleChange}
           key={currentSlide}
           onPanStart={(event) => {
             const element = scrollRef.current;
@@ -368,6 +374,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
           width={slideWidth}
           height={slideHeight}
           laserState={laserState}
+          laserWidth={laserWidth}
           spotlightState={spotlightState}
           screenCurtain={screenCurtain}
           sourceCanvasRef={primaryCanvasRef}

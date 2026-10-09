@@ -8,6 +8,8 @@ import type {
   LaserPointerState,
   SpotlightState,
 } from '../types/annotation';
+import { DEFAULT_TEXT_STYLE, type TextStyle } from '../types/annotation';
+import { TextStyleControls } from '../components/TextToolPopover';
 import { StrokeEngine } from './strokeEngine';
 import { EraserEngine } from './eraserEngine';
 import { AnnotationStore } from './annotationStore';
@@ -15,6 +17,7 @@ import { getRenderDensity } from '../pdf/pdfViewport';
 import { Check, X, Edit3, Trash2 } from 'lucide-react';
 
 interface TextEditorState {
+  style?: TextStyle;
   x: number;
   y: number;
   text: string;
@@ -24,6 +27,7 @@ interface TextEditorState {
 }
 
 interface AnnotationCanvasProps {
+  textStyle?: TextStyle; onTextStyleChange?: (style: TextStyle) => void;
   slideNumber: number;
   width: number;
   height: number;
@@ -45,9 +49,12 @@ interface AnnotationCanvasProps {
   onSpotlightChange: (state: SpotlightState) => void;
 }
 
+function styleFromStroke(s: AnnotationStroke): TextStyle { return { ...DEFAULT_TEXT_STYLE, fontSize: s.fontSize ?? 22, fontFamily: s.fontFamily ?? DEFAULT_TEXT_STYLE.fontFamily, color: s.color, bold: s.bold ?? true, italic: s.italic ?? false, underline: s.underline ?? false, outline: s.outline ?? false, shadow: s.shadow ?? false }; }
+
 type DragMode = 'none' | 'move' | 'rotate' | 'resize-tl' | 'resize-tr' | 'resize-bl' | 'resize-br';
 
 export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
+  textStyle = DEFAULT_TEXT_STYLE, onTextStyleChange,
   slideNumber,
   width,
   height,
@@ -84,6 +91,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
 
   // In-line Text Annotation state
   const [textEditor, setTextEditor] = useState<TextEditorState | null>(null);
+  const editorStyle = textEditor?.style ?? textStyle;
   const textInputRef = useRef<HTMLTextAreaElement | null>(null);
   const textEditorOpen = Boolean(textEditor);
 
@@ -280,6 +288,11 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     redraw();
   }, [redraw]);
 
+  useEffect(() => {
+    window.addEventListener('crowshow-shape-assets-ready', redraw);
+    return () => window.removeEventListener('crowshow-shape-assets-ready', redraw);
+  }, [redraw]);
+
   // Handle Delete / Backspace key to delete selected stroke
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -429,7 +442,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
           text: hitText.text || '',
           strokeId: hitText.id,
           fontSize: hitText.fontSize,
-          color: hitText.color,
+          color: hitText.color, style: styleFromStroke(hitText),
         });
         return;
       }
@@ -776,9 +789,9 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         if (current) {
           const updated: AnnotationStroke = {
             ...current,
+            ...editorStyle,
             text: textEditor.text.trim(),
-            color: textEditor.color || penColor,
-            fontSize: textEditor.fontSize || current.fontSize || Math.max(18, penWidth * 5),
+            fontSize: editorStyle.fontSize,
           };
           annotationStore.updateStroke(slideNumber, updated);
           setSelectedStrokeId(current.id);
@@ -795,13 +808,11 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         const stroke: AnnotationStroke = {
           id: newId,
           tool: 'text',
-          color: penColor,
+          ...editorStyle,
           width: penWidth,
           opacity: 1.0,
           points: [normPt],
           text: textEditor.text.trim(),
-          fontSize: Math.max(18, penWidth * 5),
-          fontFamily: 'system-ui, sans-serif',
           rotation: 0,
           slideNumber,
           createdAt: Date.now(),
@@ -858,7 +869,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         text: hitText.text || '',
         strokeId: hitText.id,
         fontSize: hitText.fontSize,
-        color: hitText.color,
+        color: hitText.color, style: styleFromStroke(hitText),
       });
     }
   };
@@ -941,7 +952,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
                   text: selectedStroke.text || '',
                   strokeId: selectedStroke.id,
                   fontSize: selectedStroke.fontSize,
-                  color: selectedStroke.color,
+                  color: selectedStroke.color, style: styleFromStroke(selectedStroke),
                 });
               }}
               title="텍스트 문장 내용 수정 (더블 클릭으로도 가능)"
@@ -1021,7 +1032,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', letterSpacing: '0.4px' }}>
-              기본 글꼴 텍스트
+              텍스트
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <button
@@ -1065,6 +1076,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
             </div>
           </div>
 
+          <TextStyleControls style={editorStyle} onChange={style => { setTextEditor({ ...textEditor, style }); onTextStyleChange?.(style); }}/>
           <textarea
             ref={textInputRef}
             rows={2}
@@ -1081,10 +1093,14 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
               }
             }}
             style={{
-              fontFamily: 'system-ui, sans-serif',
-              fontSize: '13px',
-              fontWeight: 400,
-              color: textEditor.color || penColor,
+              fontFamily: editorStyle.fontFamily,
+              fontSize: editorStyle.fontSize,
+              fontStyle: editorStyle.italic ? 'italic' : 'normal',
+              textDecoration: editorStyle.underline ? 'underline' : 'none',
+              textShadow: editorStyle.shadow ? '2px 2px 3px #0008' : 'none',
+              WebkitTextStroke: editorStyle.outline ? '1px white' : undefined,
+              fontWeight: editorStyle.bold ? 700 : 400,
+              color: editorStyle.color,
               background: '#ffffff',
               border: '1px solid #cbd5e1',
               borderRadius: '5px',

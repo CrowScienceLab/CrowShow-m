@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PdfDocumentInfo, RecentPdfDocument } from './types/pdf';
+import { DEFAULT_TEXT_STYLE, type TextStyle } from './types/annotation';
 import type { ToolType, ShapeType } from './types/annotation';
 import type { ViewMode, ScreenCurtain, TransitionType, SlideTransitionConfig } from './types/presentation';
 import type { AppSettings } from './types/settings';
@@ -111,12 +112,14 @@ export const App: React.FC = () => {
   });
 
   // --- ANNOTATION STATE ---
+  const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE);
   const [activeTool, setActiveTool] = useState<ToolType>('select');
   const [penColor, setPenColor] = useState<string>(settings.penColor);
   const [penWidth, setPenWidth] = useState<number>(settings.penWidth);
   const [highlighterColor, setHighlighterColor] = useState<string>(settings.highlighterColor);
   const [highlighterWidth, setHighlighterWidth] = useState<number>(settings.highlighterWidth);
   const [laserColor, setLaserColor] = useState<string>(settings.laserColor);
+  const [laserWidth, setLaserWidth] = useState(4);
   const [shapeType, setShapeType] = useState<ShapeType>('rectangle');
   const [shapeFill, setShapeFill] = useState<boolean>(false);
 
@@ -731,7 +734,7 @@ export const App: React.FC = () => {
           className="slide-center-stage"
           onContextMenu={(event) => event.preventDefault()}
         >
-          <TransitionContainer
+          <TransitionContainer textStyle={textStyle} onTextStyleChange={setTextStyle}
             key={docInfo.id}
             pdfDoc={pdfDoc}
             currentSlide={currentSlide}
@@ -753,7 +756,7 @@ export const App: React.FC = () => {
             penWidth={penWidth}
             highlighterColor={highlighterColor}
             highlighterWidth={highlighterWidth}
-            laserColor={laserColor}
+            laserColor={laserColor} laserWidth={laserWidth}
             spotlightRadius={settings.spotlightRadius}
             shapeType={shapeType}
             shapeFill={shapeFill}
@@ -778,7 +781,7 @@ export const App: React.FC = () => {
       {viewMode === 'normal' && (
           <BottomStatusBar
           documentName={docInfo.name}
-          tools={<ToolDock activeTool={activeTool} penColor={penColor} penWidth={penWidth} highlighterColor={highlighterColor} highlighterWidth={highlighterWidth} laserColor={laserColor} shapeType={shapeType} shapeFill={shapeFill} onSelectTool={handleSelectTool} onPenColorChange={setPenColor} onPenWidthChange={setPenWidth} onHighlighterColorChange={setHighlighterColor} onHighlighterWidthChange={setHighlighterWidth} onLaserColorChange={setLaserColor} onShapeTypeChange={setShapeType} onShapeFillChange={setShapeFill} />}
+          tools={<ToolDock textStyle={textStyle} onTextStyleChange={setTextStyle} activeTool={activeTool} penColor={penColor} penWidth={penWidth} highlighterColor={highlighterColor} highlighterWidth={highlighterWidth} laserColor={laserColor} laserWidth={laserWidth} shapeType={shapeType} shapeFill={shapeFill} onSelectTool={handleSelectTool} onPenColorChange={setPenColor} onPenWidthChange={setPenWidth} onHighlighterColorChange={setHighlighterColor} onHighlighterWidthChange={setHighlighterWidth} onLaserColorChange={setLaserColor} onLaserWidthChange={setLaserWidth} onShapeTypeChange={setShapeType} onShapeFillChange={setShapeFill} />}
           currentSlide={currentSlide}
           totalSlides={docInfo.totalSlides}
           zoomFactor={displayZoom}
@@ -809,7 +812,7 @@ export const App: React.FC = () => {
 
       {/* FLOATING TOOLBAR (Presentation mode only) */}
       {viewMode === 'presentation' && (
-        <FloatingToolbar
+        <FloatingToolbar textStyle={textStyle} onTextStyleChange={setTextStyle}
           currentSlide={currentSlide}
           totalSlides={docInfo.totalSlides}
           activeTool={activeTool}
@@ -817,7 +820,7 @@ export const App: React.FC = () => {
           penWidth={penWidth}
           highlighterColor={highlighterColor}
           highlighterWidth={highlighterWidth}
-          laserColor={laserColor}
+          laserColor={laserColor} laserWidth={laserWidth}
           shapeType={shapeType}
           shapeFill={shapeFill}
           screenCurtain={screenCurtain}
@@ -830,7 +833,7 @@ export const App: React.FC = () => {
           onPenWidthChange={setPenWidth}
           onHighlighterColorChange={setHighlighterColor}
           onHighlighterWidthChange={setHighlighterWidth}
-          onLaserColorChange={setLaserColor}
+          onLaserColorChange={setLaserColor} onLaserWidthChange={setLaserWidth}
           onShapeTypeChange={setShapeType}
           onShapeFillChange={setShapeFill}
           onNavigate={handleNavigate}
