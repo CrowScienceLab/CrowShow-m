@@ -142,6 +142,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
     };
   }, [autoHideDelayMs, showColorPopover, showShapePopover, mobileRuntime, isVisible]);
 
+  const [colorAnchor, setColorAnchor] = useState<HTMLButtonElement | null>(null);
   const initialColorTab =
     activeTool === 'highlighter'
       ? 'highlighter'
@@ -222,7 +223,9 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
           <button
             className={`float-btn ${activeTool === 'pen' ? 'active' : ''}`}
-            onClick={() => {
+            onClick={(event) => {
+              setColorAnchor(event.currentTarget);
+              setShowColorPopover(true);
               onSelectTool('pen');
               setShowShapePopover(false);
             }}
@@ -234,7 +237,9 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
           <button
             className={`float-btn ${activeTool === 'highlighter' ? 'active' : ''}`}
-            onClick={() => {
+            onClick={(event) => {
+              setColorAnchor(event.currentTarget);
+              setShowColorPopover(true);
               onSelectTool('highlighter');
               setShowShapePopover(false);
             }}
@@ -305,7 +310,9 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
           <button
             className={`float-btn ${activeTool === 'laser' ? 'active' : ''}`}
-            onClick={() => {
+            onClick={(event) => {
+              setColorAnchor(event.currentTarget);
+              setShowColorPopover(true);
               onSelectTool('laser');
               setShowShapePopover(false);
             }}
@@ -329,7 +336,8 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           <div className="popover-anchor" style={{ position: 'relative' }}>
             <button
               className={`float-btn ${showColorPopover ? 'active' : ''}`}
-              onClick={() => {
+              onClick={(event) => {
+                setColorAnchor(event.currentTarget);
                 setShowColorPopover(!showColorPopover);
                 setShowShapePopover(false);
               }}
@@ -340,7 +348,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
             {showColorPopover && (
               <div style={{ position: 'absolute', bottom: '110%', left: '50%', transform: 'translateX(-50%)' }}>
-                <ColorPickerPopover
+                <ColorPickerPopover key={activeTool} anchorElement={colorAnchor}
                   penColor={penColor}
                   penWidth={penWidth}
                   highlighterColor={highlighterColor}

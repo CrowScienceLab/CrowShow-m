@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PopoverPortal } from './PopoverPortal';
 
 export interface ColorPickerPopoverProps {
+  anchorElement?: HTMLElement | null;
   penColor: string;
   penWidth: number;
   highlighterColor: string;
@@ -62,6 +63,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
   onHighlighterWidthChange,
   onLaserColorChange,
   onClose,
+  anchorElement,
 }) => {
   const [activeTab, setActiveTab] = useState<'pen' | 'highlighter' | 'laser'>(initialTab);
 
@@ -100,7 +102,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
       : LASER_PALETTE;
 
   return (
-    <PopoverPortal onClose={onClose}>
+    <PopoverPortal onClose={onClose} anchorElement={anchorElement}>
     <div className={`color-popover-card placement-${placement}`} onClick={(e) => e.stopPropagation()}>
       {/* Tab Navigation */}
       <div className="popover-tabs">
@@ -173,7 +175,9 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
               value={currentWidth}
               onChange={(e) => handleWidthChange(Number(e.target.value))}
               className="fluent-slider"
+              aria-label="선 굵기"
             />
+            <output className="compact-width-value">{currentWidth}px</output>
             <div
               className="width-preview-dot"
               style={{

@@ -2222,43 +2222,47 @@ input,textarea { user-select: text; -webkit-user-select: text; }
 .float-divider { margin: 0 3px; flex-shrink: 0; }
 .presentation-exit { top: 6px; right: 6px; padding: 4px 8px; font-size: 11px; opacity: .65; }
 
-/* Short landscape screens need less chrome and a separate tool rail. */
-@media (orientation: landscape) and (max-height: 600px) {
-  .fluent-command-bar { flex-basis: 34px; gap: 3px; padding: 0 4px; }
-  .fluent-command-bar .command-button,
-  .fluent-command-bar .command-icon,
-  .fluent-command-bar .command-select-wrap { height: 30px; min-width: 30px; font-size: 10px; border-radius: 5px; }
-  .fluent-command-bar .command-icon { width: 30px; }
-  .fluent-command-bar .command-button { padding: 0 6px; }
-  .fluent-command-bar .command-brand img { width: 24px; height: 24px; }
-  .fluent-command-bar .command-brand { min-width: 24px; }
-  .fluent-command-bar .command-brand span { display: none; }
-  .fluent-command-bar .command-select-wrap select { font-size: 10px; max-width: 100px; }
-  .fluent-command-bar svg { width: 14px; height: 14px; }
-  .fluent-status-bar { height: 36px; gap: 4px; }
-  .bottom-tool-dock { padding: 1px; gap: 1px; }
-  .status-tool, .float-btn { width: 30px; height: 30px; flex-basis: 30px; }
-  .status-tool svg, .float-btn svg { width: 15px; height: 15px; }
-  .floating-toolbar-pill { padding: 3px 4px; }
-  .presentation-fullscreen:has(.floating-toolbar-wrapper.visible) .presentation-stage-wrapper { padding-bottom: 62px; }
-  .landscape-submenu-open .presentation-stage-wrapper { padding-right: 184px; }
-  .landscape-submenu-open .anchored-submenu { width: 184px; bottom: 36px; background: var(--bg-surface); overflow: auto; border-left: 1px solid var(--border-subtle); }
-  .landscape-submenu-open:has(.presentation-fullscreen) .anchored-submenu { bottom: 0; }
-  .landscape-submenu-open .popover-shade .color-popover-card,
-  .landscape-submenu-open .popover-shade .shape-popover-card,
-  .landscape-submenu-open .popover-shade .save-menu-popover { width: 184px; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: 6px; }
-  .landscape-submenu-open .popover-header-row { flex-wrap: wrap; gap: 3px; }
-  .landscape-submenu-open .popover-section-title,
-  .landscape-submenu-open .custom-color-label,
-  .landscape-submenu-open .btn-text-sm { font-size: 10px; }
-  .landscape-submenu-open .color-grid { grid-template-columns: repeat(6, 1fr); gap: 3px; }
-  .landscape-submenu-open .color-swatch { width: 24px; height: 24px; }
-  .landscape-submenu-open .shape-grid { grid-template-columns: repeat(4, 1fr); gap: 3px; }
-  .landscape-submenu-open .shape-select-item { min-height: 32px; padding: 4px; }
-  .landscape-submenu-open .shape-item-label { display: none; }
-  .landscape-submenu-open .shape-item-icon { width: 18px; height: 18px; }
-  .landscape-submenu-open .floating-toolbar-wrapper,
-  .landscape-submenu-open .presentation-toolbar-handle { left: calc((100% - 184px) / 2); }
-  .landscape-submenu-open .floating-toolbar-wrapper { max-width: calc(100vw - 200px); }
-  .landscape-submenu-open .presentation-exit { right: 190px; }
-}
+/* Compact icon-attached controls never resize the PDF viewport. */
+.fluent-command-bar { flex-basis: 30px; gap: 2px; padding: 0 3px; }
+.fluent-command-bar .command-button,
+.fluent-command-bar .command-icon,
+.fluent-command-bar .command-select-wrap { height: 24px; min-width: 24px; font-size: 9px; border-radius: 4px; }
+.fluent-command-bar .command-icon { width: 24px; }
+.fluent-command-bar .command-button { padding: 0 4px; }
+.fluent-command-bar .command-brand img { width: 22px; height: 22px; }
+.fluent-command-bar .command-brand { min-width: 22px; }
+.fluent-command-bar .command-brand span { display: none; }
+.fluent-command-bar .command-select-wrap select { font-size: 9px; max-width: 88px; }
+.fluent-command-bar svg { width: 12px; height: 12px; }
+.fluent-status-bar { height: 32px; gap: 3px; }
+.bottom-tool-dock { padding: 1px; gap: 1px; }
+.status-tool,.float-btn { width: 26px; height: 26px; flex-basis: 26px; }
+.status-tool svg,.float-btn svg { width: 14px; height: 14px; }
+.btn-slide-counter,.float-slide-counter-btn,.zoom-percentage-btn,.pdf-fit-select { font-size: 9px; }
+.btn-status-nav,.icon-btn-xs { width: 24px; height: 24px; }
+.floating-toolbar-pill { padding: 2px 4px; gap: 2px; }
+.floating-toolbar-wrapper { bottom: 18px; }
+.presentation-toolbar-handle { height: 14px; width: 48px; }
+.popover-shade { pointer-events: none; }
+.anchored-submenu { pointer-events: auto; }
+.popover-shade .color-popover-card,
+.popover-shade .shape-popover-card { width: 242px; padding: 4px; border-radius: 5px; max-height: calc(100dvh - 50px); }
+.popover-shade .color-popover-card { display: grid; grid-template-columns: 1fr auto; gap: 3px; }
+.popover-shade .popover-tabs { margin: 0; padding: 1px; }
+.popover-shade .popover-tab-btn { padding: 2px 5px; font-size: 9px; }
+.popover-shade .color-popover-card .popover-header-row { margin: 0; gap: 3px; }
+.popover-shade .color-popover-card .popover-section-title { display: none; }
+.popover-shade .custom-color-label > span:first-child { display: none; }
+.popover-shade .custom-color-preview { width: 16px; height: 16px; }
+.popover-shade .btn-text-sm,.popover-shade .btn-fill-toggle { font-size: 9px; padding: 2px 4px; }
+.popover-shade .color-grid { grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.popover-shade .color-swatch { width: 16px; height: 16px; border-width: 1px; }
+.popover-shade .width-slider-row { grid-column: 1 / -1; margin: 0; gap: 4px; height: 18px; }
+.compact-width-value { font-size: 9px; white-space: nowrap; }
+.popover-shade .width-preview-dot { display: none; }
+.popover-shade .shape-grid { grid-template-columns: repeat(8, 1fr); gap: 2px; margin: 2px 0 0; }
+.popover-shade .shape-select-item { min-height: 24px; padding: 2px; }
+.popover-shade .shape-item-icon { width: 16px; height: 16px; }
+.popover-shade .shape-item-label { display: none; }
+.popover-shade .shape-popover-card .popover-header-row { margin: 0; }
+.popover-shade .popover-section-title { font-size: 9px; }
