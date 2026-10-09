@@ -76,6 +76,7 @@ export const ShapePickerPopover: React.FC<ShapePickerPopoverProps> = ({
               className={`shape-select-item ${isSelected ? 'active' : ''}`}
               onClick={() => onSelectShape(item.type)}
               title={`${item.label} (드래그하여 그리기, Shift: 정비율)`}
+              aria-label={item.label}
             >
               <Icon size={20} className="shape-item-icon" />
               <span className="shape-item-label">{item.label}</span>
