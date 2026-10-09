@@ -1,6 +1,6 @@
 [package]
 name = "crowshow"
-version = "1.2.1"
+version = "1.2.2"
 description = "Offline PDF presentation player for classrooms"
 authors = ["Crow Science Lab"]
 license = "MIT"

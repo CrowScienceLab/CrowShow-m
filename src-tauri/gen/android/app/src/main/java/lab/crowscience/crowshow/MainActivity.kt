@@ -1,12 +1,16 @@
 package lab.crowscience.crowshow
 
 import android.os.Bundle
+import android.os.Build
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
@@ -21,6 +25,20 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    // The app handles pen strokes itself. Native handwriting replaced the
+    // keyboard with a small icon strip when an emulator mouse focused text.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      webView.setAutoHandwritingEnabled(false)
+    }
+    // Reserve native system bars and the camera cutout in both orientations.
+    // CSS cannot receive these Android insets reliably from the WebView.
+    val content = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+      val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+      view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+      insets
+    }
+    ViewCompat.requestApplyInsets(content)
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
         if (webView.canGoBack()) webView.goBack()

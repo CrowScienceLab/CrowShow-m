@@ -7,7 +7,8 @@ plugins {
     id("rust")
 }
 
-val appConfig = groovy.json.JsonSlurper().parse(file("../../../tauri.conf.json")) as Map<*, *>
+val appConfigText = providers.fileContents(layout.projectDirectory.file("../../../tauri.conf.json")).asText.get()
+val appConfig = groovy.json.JsonSlurper().parseText(appConfigText) as Map<*, *>
 val mobileVersion = appConfig["version"].toString()
 val mobileVersionParts = mobileVersion.split(".").map { it.toInt() }
 val mobileVersionCode = mobileVersionParts[0] * 1000000 + mobileVersionParts[1] * 1000 + mobileVersionParts[2]

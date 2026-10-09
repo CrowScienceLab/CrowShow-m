@@ -2032,8 +2032,8 @@ button {
 
 @media (max-width: 600px) {
   :root {
-    --mobile-safe-top: max(env(safe-area-inset-top), 24px);
-    --mobile-safe-bottom: max(env(safe-area-inset-bottom), 18px);
+    --mobile-safe-top: env(safe-area-inset-top, 0px);
+    --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
   }
   .fluent-command-bar {
     flex-basis: calc(52px + var(--mobile-safe-top));
@@ -2123,4 +2123,49 @@ button {
 .popover-shade .color-popover-card, .popover-shade .shape-popover-card, .popover-shade .save-menu-popover { position: relative; inset: auto; transform: none; margin: 0; max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box; }
 .presentation-exit { position: fixed; z-index: 10020; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); padding: 8px 12px; border-radius: 8px; background: rgba(15,23,42,.85); color: white; }
 @media (pointer: coarse) { .floating-toolbar-wrapper { bottom: max(16px, env(safe-area-inset-bottom)); width: calc(100vw - 24px); } .floating-toolbar-pill { overflow-x: auto; justify-content: flex-start; } .float-nav-group,.float-tools-group,.float-actions-group,.float-misc-group { flex-shrink: 0; } }
+
+/* Keep every command reachable on phones, without shrinking touch targets. */
+.fluent-command-bar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.fluent-command-bar > * { flex-shrink: 0; }
+.fluent-command-bar .command-spacer { flex: 1 0 4px; }
+.fluent-command-bar .command-button,
+.fluent-command-bar .command-icon,
+.fluent-command-bar .command-select-wrap { height: 40px; min-width: 40px; }
+@media (max-width: 900px) {
+  .fluent-command-bar { flex-basis: 56px; padding: 0 8px; gap: 6px; }
+  .fluent-command-bar .command-brand { width: auto; min-width: 34px; }
+  .fluent-command-bar .command-brand span { display: none; }
+  .fluent-command-bar .command-button { width: auto; padding: 0 10px; }
+  .fluent-command-bar .command-button > span { display: inline; }
+  .fluent-command-bar .presenter-command { display: flex; }
+  .fluent-command-bar .command-select-wrap { display: flex; width: auto; padding: 0 8px; }
+  .fluent-command-bar .command-select-wrap select { width: auto; max-width: 130px; }
+  .fluent-command-bar .history-command,
+  .fluent-command-bar .clear-command { display: inline-flex; }
+}
+
+/* Stack labels and controls so long Korean text cannot collide with inputs. */
+.modal-backdrop { height: 100dvh; padding: 12px; }
+.settings-modal-card { width: min(920px, 100%); max-height: calc(100dvh - 24px); }
+.settings-modal-card .modal-header,
+.settings-modal-card .modal-footer { flex-shrink: 0; }
+.settings-modal-card .modal-body { min-height: 0; overflow-y: auto; grid-auto-rows: max-content; align-content: start; }
+.settings-row { flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; gap: 12px; }
+.settings-row > * { flex-shrink: 0; }
+.settings-label-group { min-width: 0; }
+.settings-label, .settings-desc { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.settings-row > .fluent-slider,
+.settings-row > .fluent-select { width: 100%; min-width: 0; }
+.settings-row > input[type=checkbox] { align-self: flex-start; width: 24px; height: 24px; }
+.theme-toggle-group { flex-wrap: wrap; }
+.theme-btn { flex: 1 1 auto; min-height: 38px; }
+@media (max-width: 650px) {
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
+}
 input,textarea { user-select: text; -webkit-user-select: text; }
