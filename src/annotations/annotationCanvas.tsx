@@ -94,6 +94,7 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   const editorStyle = textEditor?.style ?? textStyle;
   const textInputRef = useRef<HTMLTextAreaElement | null>(null);
   const textEditorOpen = Boolean(textEditor);
+  const touchRollback = useRef<(() => void) | null>(null);
 
   // Guarantee focus into text input whenever editor opens
   useEffect(() => {
@@ -289,6 +290,22 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   }, [redraw]);
 
   useEffect(() => {
+    const cancel = () => {
+      touchRollback.current?.();
+      touchRollback.current = null;
+      isDrawingRef.current = false;
+      currentPointsRef.current = [];
+      dragModeRef.current = 'none';
+      originalStrokeRef.current = null;
+      dragStartPointRef.current = null;
+      laserTrailRef.current = [];
+      redraw();
+    };
+    window.addEventListener('crowshow-cancel-touch-ink', cancel);
+    return () => window.removeEventListener('crowshow-cancel-touch-ink', cancel);
+  }, [redraw]);
+
+  useEffect(() => {
     window.addEventListener('crowshow-shape-assets-ready', redraw);
     return () => window.removeEventListener('crowshow-shape-assets-ready', redraw);
   }, [redraw]);
@@ -371,6 +388,8 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === 'touch' && activeTool === 'text') return;
+    touchRollback.current = e.pointerType === 'touch' ? annotationStore.touchCheckpoint() : null;
     // Only capture pointer for drawing tools, NEVER for text tool so text input receives focus
     if (activeTool !== 'text') {
       try {
@@ -654,6 +673,16 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    touchRollback.current = null;
+    if (e.pointerType === 'touch' && activeTool === 'text') {
+      if (textEditor) return; // Finish or cancel the current draft before placing another text.
+      const pt = getNormalizedPoint(e);
+      const hitText = [...annotationStore.getStrokesForSlide(slideNumber)].reverse()
+        .find(s => s.tool === 'text' && EraserEngine.hitTestStroke(pt, s, width, height, 20));
+      setTextEditor(hitText ? {x: pt.x * width,y: pt.y * height,text:hitText.text || '',strokeId:hitText.id,style:styleFromStroke(hitText)}
+        : {x:pt.x * width,y:pt.y * height,text:''});
+      return;
+    }
     if (activeTool === 'spotlight' && e.pointerType !== 'mouse') {
       onSpotlightChange({ x: 0.5, y: 0.5, active: false, radius: spotlightRadius });
     }
@@ -772,7 +801,6 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         radius: spotlightRadius,
       });
     }
-
     if (isDrawingRef.current) {
       handlePointerUp({ currentTarget: canvasRef.current } as unknown as React.PointerEvent<HTMLCanvasElement>);
     }
@@ -891,9 +919,9 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
         ref={canvasRef}
         width={Math.max(1, Math.floor(width * canvasDensity))}
         height={Math.max(1, Math.floor(height * canvasDensity))}
-        onPointerDown={handlePointerDown}
+        onPointerDown={(event) => handlePointerDown(event)}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        onPointerUp={(event) => handlePointerUp(event)}
         onPointerLeave={handlePointerLeave}
         onPointerCancel={() => {
           if (originalStrokeRef.current) annotationStore.updateStroke(slideNumber, originalStrokeRef.current, false);

@@ -745,7 +745,7 @@ export const App: React.FC = () => {
             zoomMode={zoomMode}
             onZoomChange={changeZoom}
             onScaleChange={setDisplayZoom}
-            onWheelNavigate={(direction) => {
+            presentationMode={viewMode === 'presentation'} stylusOnly={settings.stylusOnly} onWheelNavigate={(direction) => {
               const now = performance.now();
               if (now - lastWheelNavigationRef.current < 420) return;
               lastWheelNavigationRef.current = now;
@@ -812,7 +812,7 @@ export const App: React.FC = () => {
 
       {/* FLOATING TOOLBAR (Presentation mode only) */}
       {viewMode === 'presentation' && (
-        <FloatingToolbar textStyle={textStyle} onTextStyleChange={setTextStyle}
+        <FloatingToolbar zoom={displayZoom} onZoomIn={() => changeZoom(displayZoom + 0.15)} onZoomOut={() => changeZoom(displayZoom - 0.15)} onFitPage={() => setZoomMode('fit-page')} textStyle={textStyle} onTextStyleChange={setTextStyle}
           currentSlide={currentSlide}
           totalSlides={docInfo.totalSlides}
           activeTool={activeTool}

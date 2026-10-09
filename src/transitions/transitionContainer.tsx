@@ -9,6 +9,7 @@ import { EffectsLayer } from '../annotations/effectsLayer';
 import { TransitionEngine } from './transitionEngine';
 import './transitionStyles.css';
 import { DEFAULT_TEXT_STYLE, type TextStyle } from '../types/annotation';
+import { TouchGesture } from '../input/touchGesture';
 
 interface TransitionContainerProps {
   textStyle?: TextStyle;
@@ -23,6 +24,8 @@ interface TransitionContainerProps {
   onZoomChange?: (zoom: number) => void;
   onScaleChange?: (zoom: number) => void;
   onWheelNavigate?: (direction: number) => void;
+  presentationMode?: boolean;
+  stylusOnly?: boolean;
   activeTool: ToolType;
   penColor: string;
   penWidth: number;
@@ -53,6 +56,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   onZoomChange,
   onScaleChange,
   onWheelNavigate,
+  presentationMode = false, stylusOnly = false,
   activeTool,
   penColor,
   penWidth,
@@ -82,6 +86,12 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     ? pageSize : { width: 960, height: 960 / slideAspect };
   const zoomAnchor = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const dragRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const touch = useRef(new TouchGesture());
+  const touchBase = useRef<{ zoom: number; left: number; top: number } | null>(null);
+  const penId = useRef<number | null>(null);
+  const penUntil = useRef(0);
+  const suppressed = useRef(new Set<number>());
+  const touchFrame = useRef<number | null>(null);
   const previousLayout = useRef<{ pdf: PDFDocumentProxy; page: number; width: number; height: number; left: number; top: number } | null>(null);
 
   useEffect(() => {
@@ -141,6 +151,32 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   const slideHeight = layout.height;
 
   useEffect(() => { onScaleChange?.(layout.zoom); }, [layout.zoom, onScaleChange]);
+
+  useEffect(() => () => { if (touchFrame.current !== null) cancelAnimationFrame(touchFrame.current); }, []);
+
+  const sampleTouch = () => {
+    const element = scrollRef.current, base = touchBase.current, sample = touch.current.sample();
+    if (!element || !base || !sample) return;
+    if (sample.pinching) {
+      const bounds = element.getBoundingClientRect();
+      zoomAnchor.current = { x: sample.center.x - bounds.left, y: sample.center.y - bounds.top,
+        left: element.scrollLeft, top: element.scrollTop };
+      onZoomChange?.(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, base.zoom * sample.ratio)));
+    } else if (!presentationMode) {
+      element.scrollLeft = base.left - sample.dx;
+      element.scrollTop = base.top - sample.dy;
+    }
+  };
+
+  const endTouch = (event: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    if (event.pointerType === 'pen') { penId.current = null; penUntil.current = Date.now() + 800; return; }
+    if (event.pointerType !== 'touch') return;
+    if (suppressed.current.delete(event.pointerId)) { event.preventDefault(); event.stopPropagation(); return; }
+    const result = touch.current.up(event.pointerId, cancelled);
+    if (result.blocked || stylusOnly) { event.preventDefault(); event.stopPropagation(); }
+    if (result.direction && presentationMode) onWheelNavigate?.(result.direction);
+    if (!touch.current.points.size) { touchBase.current = null; dragRef.current = null; }
+  };
 
   useLayoutEffect(() => {
     const element = scrollRef.current;
@@ -287,12 +323,48 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
       }}
       onPointerDownCapture={(event) => {
         const element = scrollRef.current;
+        if (!element || (event.target instanceof Element && event.target.closest('button,input,textarea,select'))) return;
+        if (event.pointerType === 'pen') {
+          if (touch.current.points.size) window.dispatchEvent(new Event('crowshow-cancel-touch-ink'));
+          for (const id of touch.current.points.keys()) suppressed.current.add(id);
+          touch.current.reset(); dragRef.current = null;
+          penId.current = event.pointerId;
+          return;
+        }
+        if (event.pointerType === 'touch') {
+          if (penId.current !== null || Date.now() < penUntil.current) {
+            suppressed.current.add(event.pointerId); event.preventDefault(); event.stopPropagation(); return;
+          }
+          const wasBlocked = touch.current.blocked;
+          const blocked = touch.current.down(event.pointerId, { x: event.clientX, y: event.clientY });
+          if (blocked && !wasBlocked) {
+            touchBase.current = { zoom: layout.zoom, left: element.scrollLeft, top: element.scrollTop };
+            window.dispatchEvent(new Event('crowshow-cancel-touch-ink')); dragRef.current = null;
+            for (const id of touch.current.points.keys()) {
+              try { element.setPointerCapture(id); } catch { /* A cancelled pointer may already have ended. */ }
+            }
+          }
+          if (blocked || stylusOnly) { event.preventDefault(); event.stopPropagation(); }
+          return;
+        }
         if (!element || !(event.button === 1 || (event.button === 0 && event.shiftKey))
           || (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight)) return;
         dragRef.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop };
         element.setPointerCapture(event.pointerId);
         event.preventDefault(); event.stopPropagation();
       }}
+      onPointerMoveCapture={(event) => {
+        if (event.pointerType !== 'touch') return;
+        if (suppressed.current.has(event.pointerId)) { event.preventDefault(); event.stopPropagation(); return; }
+        touch.current.move(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (touch.current.blocked) {
+          event.preventDefault(); event.stopPropagation();
+          if (touchFrame.current !== null) cancelAnimationFrame(touchFrame.current);
+          touchFrame.current = requestAnimationFrame(() => { touchFrame.current = null; sampleTouch(); });
+        } else if (stylusOnly) { event.preventDefault(); event.stopPropagation(); }
+      }}
+      onPointerUpCapture={(event) => endTouch(event)}
+      onPointerCancelCapture={(event) => endTouch(event, true)}
       onPointerMove={(event) => {
         const drag = dragRef.current;
         const element = scrollRef.current;
@@ -309,6 +381,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
         {
           '--trans-duration': `${transitionConfig.durationMs}ms`,
           '--trans-easing': transitionConfig.easing,
+          touchAction: 'none',
         } as React.CSSProperties
       }
     >

@@ -20,6 +20,21 @@ function load(source, dependencies = {}, globals = {}) {
 }
 
 async function main() {
+  const { TouchGesture } = load('src/input/touchGesture.ts');
+  const gesture = new TouchGesture();
+  assert.equal(gesture.down(1, {x:100,y:100}), false);
+  assert.equal(gesture.down(2, {x:200,y:100}), true);
+  gesture.move(1,{x:20,y:100}); gesture.move(2,{x:120,y:100});
+  assert.equal(gesture.sample().pinching,false);
+  assert.equal(gesture.up(1).direction,1,'two fingers left must navigate once');
+  assert.equal(gesture.up(2).direction,0);
+  gesture.down(1,{x:100,y:100});gesture.down(2,{x:200,y:100});
+  gesture.move(2,{x:300,y:100});assert.equal(gesture.sample().ratio,2);
+  gesture.move(1,{x:20,y:100});gesture.move(2,{x:120,y:100});
+  assert.equal(gesture.up(1).direction,0,'pinching must never turn into a page swipe');gesture.up(2);
+  gesture.down(1,{x:100,y:100});gesture.down(2,{x:200,y:100});
+  gesture.move(1,{x:180,y:100});gesture.move(2,{x:280,y:100});
+  assert.equal(gesture.up(1,true).direction,0,'cancelled touch must not navigate');gesture.up(2);
   const { getPdfLayout, getZoomScroll, getRenderDensity } = load('src/pdf/pdfViewport.ts');
   const actualSize = getPdfLayout(1376, 768, 1600, 900, 'custom', 1);
   assert.equal(actualSize.width, 1835, '100% must use PDF points at 96 CSS pixels/inch');
@@ -150,6 +165,11 @@ async function main() {
   assert.equal(store.getStrokesForSlide(1)[0], original, 'undo must restore the object before editing');
   store.redo();
   assert.equal(store.getStrokesForSlide(1)[0], moved);
+  const rollback = store.touchCheckpoint();
+  store.removeStrokes(1,[moved]);rollback();
+  assert.equal(store.getStrokesForSlide(1)[0].id,moved.id);
+  store.undo();assert.equal(store.getStrokesForSlide(1)[0].points[0].x,original.points[0].x,
+    'cancelled touch erasing must preserve earlier undo history');store.redo();
   store.setAllAnnotations({ 1: [original] });
   store.updateStroke(1, moved, false);
   store.updateStroke(1, { ...moved, rotation: 1 }, false);

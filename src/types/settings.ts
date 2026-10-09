@@ -16,6 +16,7 @@ export interface AppSettings {
   highlighterColor: string;
   highlighterWidth: number;
   enableStylusPressure: boolean;
+  stylusOnly: boolean;
   autoHideToolbarDelayMs: number;
   preloadSlideDistance: number; // e.g. 2 means load current - 2 to current + 2
   autoPlayIntervalSeconds: number;
@@ -35,6 +36,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   highlighterColor: '#facc15',
   highlighterWidth: 20,
   enableStylusPressure: true,
+  stylusOnly: false,
   autoHideToolbarDelayMs: 2500,
   preloadSlideDistance: 2,
   autoPlayIntervalSeconds: 5,

@@ -26,9 +26,11 @@ import {
   Pause,
   ChevronUp,
   ChevronDown,
+  ZoomIn, ZoomOut,
 } from 'lucide-react';
 
 interface FloatingToolbarProps {
+  zoom: number; onZoomIn: () => void; onZoomOut: () => void; onFitPage: () => void;
   textStyle: TextStyle; onTextStyleChange: (style: TextStyle) => void;
   currentSlide: number;
   totalSlides: number;
@@ -68,6 +70,7 @@ interface FloatingToolbarProps {
 }
 
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
+  zoom, onZoomIn, onZoomOut, onFitPage,
   textStyle, onTextStyleChange,
   currentSlide,
   totalSlides,
@@ -215,6 +218,9 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
         {/* Tools */}
         <div className="float-tools-group">
+          <button className="float-btn" title="축소" onClick={onZoomOut}><ZoomOut size={16}/></button>
+          <button className="float-btn presentation-zoom-value" title="페이지 맞춤" onClick={onFitPage}>{Math.round(zoom * 100)}%</button>
+          <button className="float-btn" title="확대" onClick={onZoomIn}><ZoomIn size={16}/></button>
           <button
             className={`float-btn ${activeTool === 'select' ? 'active' : ''}`}
             onClick={() => {

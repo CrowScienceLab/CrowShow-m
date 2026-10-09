@@ -27,6 +27,20 @@ export class AnnotationStore {
     return () => this.listeners.delete(listener);
   }
 
+  /** Restore transient touch edits when a second finger turns them into a gesture. */
+  public touchCheckpoint(): () => void {
+    const docId = this.currentDocId;
+    const annotations = structuredClone(this.annotations);
+    const undo = [...this.undoStack], redo = [...this.redoStack];
+    return () => {
+      if (docId !== this.currentDocId) return;
+      this.annotations = annotations;
+      this.undoStack = undo;
+      this.redoStack = redo;
+      this.notify();
+    };
+  }
+
   private notify(): void {
     for (const listener of this.listeners) {
       listener();
