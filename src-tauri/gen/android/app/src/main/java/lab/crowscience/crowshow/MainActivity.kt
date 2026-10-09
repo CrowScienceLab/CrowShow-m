@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Build
 import android.app.Activity
 import android.content.Intent
+import android.provider.Settings
 import android.net.Uri
 import android.util.Base64
 import android.webkit.JavascriptInterface
@@ -18,9 +19,22 @@ import androidx.activity.OnBackPressedCallback
 class MainActivity : TauriActivity() {
   override val handleBackNavigation = false
   private var saving = false
+  private val pdfInbox by lazy { AndroidPdfInbox(this) }
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    pdfInbox.receive(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    pdfInbox.receive(intent)
+  }
+
+  override fun onDestroy() {
+    pdfInbox.close()
+    super.onDestroy()
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -48,6 +62,27 @@ class MainActivity : TauriActivity() {
       }
     })
     webView.addJavascriptInterface(object {
+      private fun bundledOrigin(): Boolean {
+        val origin = Uri.parse(webView.url ?: "")
+        return origin.host == "tauri.localhost" && origin.scheme in listOf("http", "https")
+      }
+
+      @JavascriptInterface
+      fun takePendingPdf(): String = pdfInbox.takePending()
+
+      @JavascriptInterface
+      fun readPdfChunk(id: String, offset: Int, length: Int): String = pdfInbox.readChunk(id, offset, length)
+
+      @JavascriptInterface
+      fun releasePdf(id: String) { pdfInbox.release(id) }
+
+      @JavascriptInterface
+      fun openAppSettings() {
+        runOnUiThread {
+          if (bundledOrigin()) startActivity(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
+        }
+      }
+
       @JavascriptInterface
       fun saveFile(requestId: String, name: String, mime: String, base64: String) {
         runOnUiThread {

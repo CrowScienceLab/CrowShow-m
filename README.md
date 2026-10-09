@@ -1,9 +1,12 @@
-# CrowShow Mobile
+# CrowShow-m
 
 CrowShow의 Android 모바일판 전용 프로젝트입니다. PDF 수업 자료를 기기 안에서 열고
 슬라이드처럼 넘기며 필기·발표 도구를 사용할 수 있도록 개발합니다.
 
 Windows PC판은 `D:\App coding\CrowShow`에서 별도로 관리합니다.
+
+소스와 테스트 APK는 [비공개 GitHub 저장소](https://github.com/CrowScienceLab/CrowShow-m)에서 관리합니다.
+APK는 [Releases](https://github.com/CrowScienceLab/CrowShow-m/releases)에서 받습니다. 비공개 저장소이므로 로그인과 저장소 접근 권한이 필요합니다.
 
 ## 빠른 시작
 
@@ -39,4 +42,10 @@ src-tauri\gen\android\app\build\outputs\apk\x86_64\debug\app-x86_64-debug.apk
 - v1.2.0: 오프라인 한글 PDF 리소스, 실제 배율과 맞춤 모드, 터치 화면 이동
 - 필기 객체 수정 실행 취소, 전환 완료, PDF·캔버스 메모리 제한 개선
 
-arm64 실기기, Android 공유 인텐트, 서명된 AAB와 배포 설정은 후속 작업입니다.
+- v1.2.9: 첫 문서 열기·슬라이드쇼 시작·발표 페이지 이동 시 너비 맞춤 초기화
+- Android PDF 연결 프로그램 등록, content URI의 최초 실행/실행 중 열기·공유 지원
+- 첫 실행과 환경 설정의 PDF 기본 앱 지정 안내
+- ARM64 테스트 APK 빌드 완료, 기존 ARM64 APK의 사용자 설치 성공 확인
+
+앱 표시 이름은 CrowShow-m이며, 앱 ID와 기존 테스트 서명은 유지합니다. 새 APK를 덮어 설치하면 됩니다.
+Google Play 배포용 정식 서명과 AAB는 후속 작업입니다. GitHub 업로드만으로 앱이 자동 업데이트되지는 않습니다.

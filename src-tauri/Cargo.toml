@@ -1,10 +1,10 @@
 [package]
 name = "crowshow"
-version = "1.2.8"
+version = "1.2.9"
 description = "Offline PDF presentation player for classrooms"
 authors = ["Crow Science Lab"]
 license = "MIT"
-repository = "https://github.com/CrowScienceLab/CrowShow"
+repository = "https://github.com/CrowScienceLab/CrowShow-m"
 edition = "2024"
 rust-version = "1.90"
 

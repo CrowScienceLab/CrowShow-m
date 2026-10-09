@@ -18,6 +18,8 @@ import { savePdfDocument, loadPdfDocument } from './utils/documentStore';
 import { exportAnnotatedPdf } from './utils/exportAnnotatedPdf';
 import { saveBlob } from './utils/saveBlob';
 import { parseProject } from './utils/projectValidation';
+import { onAndroidOpenPdf, isAndroidApp } from './utils/androidPdfBridge';
+import { PdfDefaultGuide } from './components/PdfDefaultGuide';
 import {
   checkForDesktopUpdates,
   getInitialDesktopPdf,
@@ -96,11 +98,14 @@ export const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('normal');
   const [screenCurtain, setScreenCurtain] = useState<ScreenCurtain>('none');
   const [zoomFactor, setZoomFactor] = useState<number>(1.0);
-  const [zoomMode, setZoomMode] = useState<PdfZoomMode>('fit-page');
+  const [zoomMode, setZoomMode] = useState<PdfZoomMode>('fit-width');
   const [displayZoom, setDisplayZoom] = useState(1);
   const [zoomResetKey, setZoomResetKey] = useState(0);
   const resetZoom100 = useCallback(() => {
     setZoomMode('custom'); setZoomFactor(1); setZoomResetKey(key => key + 1);
+  }, []);
+  const resetZoomFitWidth = useCallback(() => {
+    setZoomMode('fit-width'); setZoomResetKey(key => key + 1);
   }, []);
   const changeZoom = useCallback((zoom: number) => {
     setZoomMode('custom');
@@ -138,6 +143,18 @@ export const App: React.FC = () => {
   const [showGoToModal, setShowGoToModal] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
+  const [showPdfGuide, setShowPdfGuide] = useState(() => {
+    try { return isAndroidApp() && localStorage.getItem('crowshow_pdf_guide_seen') !== '1'; }
+    catch { return isAndroidApp(); }
+  });
+  const closePdfGuide = () => {
+    setShowPdfGuide(false);
+    try { localStorage.setItem('crowshow_pdf_guide_seen', '1'); } catch { /* optional preference */ }
+  };
+  const handleOpenPdfDefaults = () => {
+    if (isDesktopApp()) void openPdfDefaultApps();
+    else setShowPdfGuide(true);
+  };
 
   // --- REFS & SINGLETONS ---
   const [presentationTimer] = useState(() => new PresentationTimer());
@@ -200,7 +217,7 @@ export const App: React.FC = () => {
       setPdfBytes(sourceBytes);
       setCurrentSlide(1);
       setZoomFactor(1);
-      setZoomMode('fit-page');
+      resetZoomFitWidth();
       setScreenCurtain('none');
       setIsAutoPlaying(false);
       annotationStore.setDocument(info.id);
@@ -240,7 +257,11 @@ export const App: React.FC = () => {
       console.error('PDF Load Error:', err);
       alert('PDF 파일을 불러오는 중 오류가 발생했습니다.');
     }
-  }, [annotationStore, pdfCache]);
+  }, [annotationStore, pdfCache, resetZoomFitWidth]);
+
+  useEffect(() => onAndroidOpenPdf((payload) => {
+    void loadPdfData(payload.bytes, payload.name, payload.size);
+  }), [loadPdfData]);
 
   // Windows desktop integration: open PDFs passed by file association or a
   // second Explorer launch. The bridge is absent in the normal browser build.
@@ -287,11 +308,11 @@ export const App: React.FC = () => {
     if (!isAutoPlaying || viewMode !== 'presentation' || !docInfo) return;
     const interval = window.setInterval(() => {
       const target = currentSlide < docInfo.totalSlides ? currentSlide + 1 : settings.autoPlayLoop ? 1 : currentSlide;
-      if (target !== currentSlide) { resetZoom100(); setCurrentSlide(target); }
+      if (target !== currentSlide) { resetZoomFitWidth(); setCurrentSlide(target); }
       else setIsAutoPlaying(false);
     }, settings.autoPlayIntervalSeconds * 1000);
     return () => window.clearInterval(interval);
-  }, [isAutoPlaying, viewMode, currentSlide, docInfo, settings.autoPlayIntervalSeconds, settings.autoPlayLoop, resetZoom100]);
+  }, [isAutoPlaying, viewMode, currentSlide, docInfo, settings.autoPlayIntervalSeconds, settings.autoPlayLoop, resetZoomFitWidth]);
 
   const sendAudienceState = useCallback((type: 'initialize' | 'navigate' = 'navigate') => {
     const target = audienceWindowRef.current;
@@ -351,13 +372,13 @@ export const App: React.FC = () => {
       if (!docInfo) return;
       const target = Math.max(1, Math.min(docInfo.totalSlides, slideNumber));
       if (target !== currentSlide) {
-        if (viewMode === 'presentation') resetZoom100();
+        if (viewMode === 'presentation') resetZoomFitWidth();
         soundEngine.playSlideSwitch(settings.transitionSound);
         setCurrentSlide(target);
         setScreenCurtain('none');
       }
     },
-    [docInfo, currentSlide, soundEngine, settings.transitionSound, viewMode, resetZoom100]
+    [docInfo, currentSlide, soundEngine, settings.transitionSound, viewMode, resetZoomFitWidth]
   );
 
   // Tool selection with audio feedback
@@ -371,7 +392,7 @@ export const App: React.FC = () => {
 
   // Fullscreen presentation handlers
   const handleStartPresentation = useCallback(() => {
-    resetZoom100();
+    resetZoomFitWidth();
     soundEngine.playBeep();
     setViewMode('presentation');
     try {
@@ -381,7 +402,7 @@ export const App: React.FC = () => {
     } catch {
       // Ignored
     }
-  }, [soundEngine, resetZoom100]);
+  }, [soundEngine, resetZoomFitWidth]);
 
   const handleExitPresentation = useCallback(() => {
     soundEngine.playClick();
@@ -618,9 +639,10 @@ export const App: React.FC = () => {
           onOpenSettings={() => setShowSettingsModal(true)}
         />
         {showSettingsModal && <SettingsModal settings={settings} desktopAvailable={isDesktopApp()}
-          onCheckUpdates={() => void checkForDesktopUpdates(true)} onOpenPdfDefaults={() => void openPdfDefaultApps()}
+          onCheckUpdates={() => void checkForDesktopUpdates(true)} onOpenPdfDefaults={handleOpenPdfDefaults}
           onUpdateSettings={(update) => setSettings((current) => ({ ...current, ...update }))}
           onClose={() => setShowSettingsModal(false)} />}
+        {showPdfGuide && <PdfDefaultGuide onClose={closePdfGuide} />}
         <input
           ref={fileInputRef}
           type="file"
@@ -869,6 +891,7 @@ export const App: React.FC = () => {
       )}
 
       {/* MODALS */}
+      {showPdfGuide && <PdfDefaultGuide onClose={closePdfGuide} />}
       {showGoToModal && (
         <GoToSlideModal
           currentSlide={currentSlide}
@@ -883,7 +906,7 @@ export const App: React.FC = () => {
           settings={settings}
           desktopAvailable={isDesktopApp()}
           onCheckUpdates={() => void checkForDesktopUpdates(true)}
-          onOpenPdfDefaults={() => void openPdfDefaultApps()}
+          onOpenPdfDefaults={handleOpenPdfDefaults}
           onUpdateSettings={(newSet) => {
             soundEngine.playClick();
             if (newSet.laserColor) setLaserColor(newSet.laserColor);

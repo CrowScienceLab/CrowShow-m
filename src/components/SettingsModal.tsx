@@ -158,7 +158,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="settings-row settings-about-row">
             <div className="settings-label-group" style={{ width: '100%' }}>
-              <span className="settings-label">CrowShow v{version} · Crow Science Lab</span>
+              <span className="settings-label">CrowShow-m v{version} · Crow Science Lab</span>
               <span className="settings-desc">
                 오프라인 PDF 수업을 위한 프레젠테이션 플레이어
               </span>
@@ -167,7 +167,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div style={{ marginTop: '8px', color: 'var(--text-secondary)' }}>
                   <p>열기에서 PDF를 선택합니다. 편집·슬라이드쇼 모두 슬라이드 위 두 손가락을 벌리거나 모아 확대·축소합니다. 편집에서는 두 손가락으로 확대된 슬라이드를 이동합니다.</p>
                   <p>슬라이드쇼에서는 두 손가락을 함께 왼쪽으로 밀면 다음 페이지, 오른쪽으로 밀면 이전 페이지입니다. 확대·축소와 페이지 이동은 각각 따로 동작합니다.</p>
-                  <p>발표 하단의 도구 펼치기 버튼으로 메뉴를 엽니다. 확대·축소 버튼을 누르거나 배율 숫자를 눌러 정확히 100%로 돌아갑니다. 발표에서 페이지를 넘기면 100%와 기본 위치로 초기화합니다.</p>
+                  <p>PDF를 처음 열거나 발표를 시작할 때, 발표에서 이전·다음 페이지로 넘길 때 너비 맞춤과 기본 위치로 초기화합니다. 발표 하단의 도구 펼치기 버튼으로 메뉴를 엽니다. 확대·축소 버튼으로 배율을 바꾸고 배율 숫자를 누르면 정확히 100%로 돌아갑니다.</p>
                   <p>도형은 그리는 방향에 따라 좌우·상하 반전됩니다. 선택한 도형의 초록색 모서리를 끌어 회전하고, 파란색 변 가운데를 반대편 너머로 끌어 크기와 방향을 바꿉니다. 좌우·상하 반전 버튼도 사용할 수 있습니다.</p>
                   <p>펜·형광펜·텍스트·도형을 선택하면 해당 설정 메뉴가 나타납니다. 큰 색상 버튼으로 임의 색상을 선택합니다. 텍스트는 서식을 고른 뒤 슬라이드를 누르고 입력·완료합니다.</p>
                   <p>스타일러스 사용 시 펜만 필기를 켜면 손이 닿아도 필기되지 않습니다. 펜 종류가 기기에 전달되는 스타일러스를 지원합니다. 일반 정전식 펜은 손가락과 구별할 수 없습니다.</p>
@@ -177,18 +177,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span className="settings-desc" style={{ marginTop: '8px' }}>
                 업데이트: 현재 모바일 버전은 새 APK를 다운로드해 설치합니다. 기존 앱을 삭제하지 말고 같은 제작자 서명의 새 버전을 설치하십시오. GitHub 업로드만으로 자동 업데이트되지 않습니다. Google Play 등록 후에는 Play를 통해 업데이트할 수 있습니다.
               </span>
-              {desktopAvailable && (
                 <div className="project-btn-group" style={{ marginTop: '10px' }}>
+                  {desktopAvailable && (
                   <button className="btn-secondary" onClick={onCheckUpdates}>
                     <RefreshCw size={16} />
                     <span>업데이트 확인</span>
                   </button>
+                  )}
                   <button className="btn-secondary" onClick={onOpenPdfDefaults}>
                     <FileType2 size={16} />
                     <span>PDF 기본 앱 설정</span>
                   </button>
                 </div>
-              )}
             </div>
           </div>
         </div>
