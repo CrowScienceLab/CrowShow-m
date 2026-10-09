@@ -28,4 +28,4 @@
 
 APK: `D:\App coding\CrowShow_m\src-tauri\gen\android\app\build\outputs\apk\x86_64\debug\app-x86_64-debug.apk`
 
-화면 기록은 이 문서 폴더에 보존했다. 임시 검증 스크립트와 에뮬레이터 로그는 `D:\App coding\_archive\2026-10-09-crowshow-compact-presentation`에 보관한다.
+화면 기록은 이 문서 폴더에 보존했다. 임시 검증 스크립트는 `D:\App coding\_archive\2026-10-09-crowshow-compact-presentation`로 이동했고 에뮬레이터 로그도 복사해 보관했다. 실행 중인 에뮬레이터가 원본 로그 파일을 잠그고 있어 두 로그의 원본은 프로젝트 tmp에 남아 있다.
