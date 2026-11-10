@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-10",
+  "repository": "https://github.com/CrowScienceLab/CrowShow-m",
+  "isPrivate": true,
+  "release": "https://github.com/CrowScienceLab/CrowShow-m/releases/tag/v1.5.0",
+  "name": "CrowShow-m 1.5.0 · Android",
+  "tag": "v1.5.0",
+  "isDraft": false,
+  "isPrerelease": false,
+  "latest": "v1.5.0",
+  "sourceCommit": "aca45c9642b260d6e39836b6031d9e8f376f3234",
+  "remoteCommitMatched": true,
+  "tagCommit": "aca45c9642b260d6e39836b6031d9e8f376f3234",
+  "previousReleasePreserved": "v1.2.9",
+  "assets": [
+    {
+      "name": "CrowShow-m-v1.5.0-Android-arm64.apk",
+      "bytes": 150447219,
+      "digest": "sha256:c324b6c47d7b6033a4852794980ba48b4b9c3d3f225401c283aef9b38802baa4",
+      "state": "uploaded",
+      "url": "https://github.com/CrowScienceLab/CrowShow-m/releases/download/v1.5.0/CrowShow-m-v1.5.0-Android-arm64.apk",
+      "localHashMatched": true
+    },
+    {
+      "name": "CrowShow-m-v1.5.0-Android-x86_64-emulator.apk",
+      "bytes": 150594800,
+      "digest": "sha256:af2d2be54c210199e0f754525c9fc1a93a8810bd8e6a4df58da7726d02ffc801",
+      "state": "uploaded",
+      "url": "https://github.com/CrowScienceLab/CrowShow-m/releases/download/v1.5.0/CrowShow-m-v1.5.0-Android-x86_64-emulator.apk",
+      "localHashMatched": true
+    },
+    {
+      "name": "SHA256SUMS-v1.5.0.txt",
+      "bytes": 216,
+      "digest": "sha256:e77e008a40607bdfc419926487572ae6deced74a7893224e428ac45471f43c0c",
+      "state": "uploaded",
+      "url": "https://github.com/CrowScienceLab/CrowShow-m/releases/download/v1.5.0/SHA256SUMS-v1.5.0.txt",
+      "localHashMatched": true
+    }
+  ]
+}

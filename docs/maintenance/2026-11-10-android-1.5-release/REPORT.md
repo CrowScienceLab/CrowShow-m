@@ -38,7 +38,9 @@
 
 - 비공개 저장소: https://github.com/CrowScienceLab/CrowShow-m
 - 릴리스: https://github.com/CrowScienceLab/CrowShow-m/releases/tag/v1.5.0
-- 소스와 인계서를 main에 올리고 두 APK·체크섬은 Releases 자산으로 올린다. 최종 상태·원격 커밋·자산 digest는 게시 후 `RELEASE-VERIFICATION.json`에 기록한다.
+- 소스와 인계서를 main에 올렸고 두 APK·체크섬을 Releases 자산으로 게시했다. v1.5.0은 최신 정식 릴리스(draft=false, prerelease=false)로 확인했다.
+- 배포 소스·태그 커밋: `aca45c9642b260d6e39836b6031d9e8f376f3234`. 게시 확인 뒤 추가된 문서 커밋과 구분한다.
+- GitHub가 반환한 두 APK와 체크섬 자산의 SHA256/크기를 로컬 원본과 대조해 모두 일치했다. 비공개 설정, 원격 소스, 태그도 확인했으며 `RELEASE-VERIFICATION.json`에 보존했다.
 - 기존 v1.2.9 릴리스는 삭제하거나 바꾸지 않는다.
 - gh 자체 로그인 설정은 비어 있었지만 Git Credential Manager의 인증은 유효했다. 기존 Git 자격 증명을 정상 인터페이스로 받아 해당 프로세스의 GH_TOKEN에만 일시 적용했다. 자격 증명은 출력/문서/파일에 저장하지 않았다.
 - Google Play 업로드와 자동 업데이트 추가는 하지 않았다.
