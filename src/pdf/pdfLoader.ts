@@ -93,7 +93,7 @@ export class PdfLoader {
 
       return this.documentInfo;
     } catch (error) {
-      await loadingTask.destroy().catch(console.warn);
+      await loadingTask.destroy();
       throw error;
     }
   }

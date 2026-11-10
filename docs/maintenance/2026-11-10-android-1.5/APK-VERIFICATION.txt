@@ -1,0 +1,24 @@
+CrowShow-m Android 1.5.0 — user review only; no upload
+Date: 2026-11-10 Asia/Seoul
+Application ID: lab.crowscience.crowshow.debug
+versionCode: 1005000
+minSdk: 24; targetSdk: 37
+Certificate SHA256: 8800a992089aa80d1b52f0c4e22f00be95c8b91b6889e11f635d88f13870861a
+
+CrowShow-m-1.5.0-arm64-review.apk
+Size: 150447219 bytes
+SHA256: 8ffde1d5fb05c09e83bbea6bd935ae7c043da92ec73b86f3814423b20ca13267
+package: name='lab.crowscience.crowshow.debug' versionCode='1005000' versionName='1.5.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'37'
+application-label:'CrowShow-m'
+native-code: 'arm64-v8a'
+
+CrowShow-m-1.5.0-x86_64-emulator.apk
+Size: 150594736 bytes
+SHA256: 95711d7889c311209b478335d16a6546d7b917dbfd799470f71daf609e7ba5c8
+package: name='lab.crowscience.crowshow.debug' versionCode='1005000' versionName='1.5.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'37'
+application-label:'CrowShow-m'
+native-code: 'x86_64'

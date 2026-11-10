@@ -30,7 +30,7 @@ export class PdfRenderer {
       } catch {
         // Ignored
       }
-      if (PdfRenderer.canvasTasks.get(canvas) === task) PdfRenderer.canvasTasks.delete(canvas);
+      PdfRenderer.canvasTasks.delete(canvas);
     }
   }
 

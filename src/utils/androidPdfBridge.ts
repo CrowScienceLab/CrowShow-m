@@ -3,6 +3,10 @@ export interface AndroidPdfBridge {
   readPdfChunk(id: string, offset: number, length: number): string;
   releasePdf(id: string): void;
   openAppSettings(): void;
+  openExternalUrl(url: string): void;
+  printHtml(html: string): void;
+  showAudienceDisplay(): boolean;
+  updateAudienceFrame(base64: string): void;
 }
 
 declare global {

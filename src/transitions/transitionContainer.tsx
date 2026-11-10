@@ -1,19 +1,18 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import type { ToolType, ShapeType, LaserPointerState, SpotlightState } from '../types/annotation';
+import type { ToolType, ShapeType, LaserPointerState } from '../types/annotation';
 import type { ScreenCurtain, SlideTransitionConfig } from '../types/presentation';
 import { PdfRenderer } from '../pdf/pdfRenderer';
-import { getPdfLayout, getZoomScroll, PAGE_PADDING, MIN_ZOOM, MAX_ZOOM, type PdfZoomMode } from '../pdf/pdfViewport';
+import { getPdfLayout, getZoomScroll, PAGE_PADDING, stepZoom, type PdfZoomMode } from '../pdf/pdfViewport';
 import { AnnotationCanvas } from '../annotations/annotationCanvas';
 import { EffectsLayer } from '../annotations/effectsLayer';
 import { TransitionEngine } from './transitionEngine';
 import './transitionStyles.css';
-import { DEFAULT_TEXT_STYLE, type TextStyle } from '../types/annotation';
-import { TouchGesture } from '../input/touchGesture';
+import { useTouchSurface } from '../input/useTouchSurface';
 
 interface TransitionContainerProps {
-  textStyle?: TextStyle;
-  onTextStyleChange?: (style: TextStyle) => void;
+  presentationMode?: boolean;
+  penOnly?: boolean;
   pdfDoc: PDFDocumentProxy;
   currentSlide: number;
   slideAspect?: number;
@@ -23,30 +22,28 @@ interface TransitionContainerProps {
   zoomMode?: PdfZoomMode;
   onZoomChange?: (zoom: number) => void;
   onScaleChange?: (zoom: number) => void;
-  zoomResetKey?: number;
+  onZoomStep?: (direction:number)=>void;
   onWheelNavigate?: (direction: number) => void;
-  presentationMode?: boolean;
-  stylusOnly?: boolean;
   activeTool: ToolType;
   penColor: string;
   penWidth: number;
   highlighterColor: string;
   highlighterWidth: number;
   laserColor: string;
-  laserWidth?: number;
-  spotlightRadius: number;
+  shapeWidth?:number;shapeBorder?:boolean;shapeFillColor?:string;shapeOpacity?:number;laserSize?:number;laserTrailDurationMs?:number;
   shapeType?: ShapeType;
   shapeFill?: boolean;
+  eraserMode?: import('../types/annotation').EraserMode;
+  eraserWidth?:number;enableTilt?:boolean;
   screenCurtain: ScreenCurtain;
   transitionConfig: SlideTransitionConfig;
   enableStylusPressure?: boolean;
-  laserTrailEnabled?: boolean;
   readOnly?: boolean;
   onRequestSelectTool?: () => void;
 }
 
 export const TransitionContainer: React.FC<TransitionContainerProps> = ({
-  textStyle = DEFAULT_TEXT_STYLE, onTextStyleChange,
+  presentationMode = false, penOnly = false,
   pdfDoc,
   currentSlide,
   slideAspect = 16 / 9,
@@ -56,23 +53,22 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   zoomMode = 'fit-page',
   onZoomChange,
   onScaleChange,
-  zoomResetKey = 0,
+  onZoomStep,
   onWheelNavigate,
-  presentationMode = false, stylusOnly = false,
   activeTool,
   penColor,
   penWidth,
   highlighterColor,
   highlighterWidth,
   laserColor,
-  laserWidth = 4,
-  spotlightRadius,
+  shapeWidth=3,shapeBorder=true,shapeFillColor,shapeOpacity=1,laserSize=4,laserTrailDurationMs=700,
   shapeType = 'rectangle',
   shapeFill = false,
+  eraserMode = 'object',
+  eraserWidth=28,enableTilt=true,
   screenCurtain,
   transitionConfig,
   enableStylusPressure = true,
-  laserTrailEnabled = true,
   readOnly = false,
   onRequestSelectTool,
 }) => {
@@ -87,21 +83,14 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
   const resolvedSize = pageSize?.pdf === pdfDoc && pageSize.page === currentSlide
     ? pageSize : { width: 960, height: 960 / slideAspect };
   const zoomAnchor = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
-  const previousZoomReset = useRef(zoomResetKey);
-  const dragRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
-  const touch = useRef(new TouchGesture());
-  const touchBase = useRef<{ zoom: number; left: number; top: number } | null>(null);
-  const penId = useRef<number | null>(null);
-  const penUntil = useRef(0);
-  const suppressed = useRef(new Set<number>());
-  const touchFrame = useRef<number | null>(null);
+  const dragRef = useRef<{ x: number; y: number; left: number; top: number; right: boolean; moved:boolean; started:number } | null>(null);
   const previousLayout = useRef<{ pdf: PDFDocumentProxy; page: number; width: number; height: number; left: number; top: number } | null>(null);
 
   useEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
     const observer = new ResizeObserver(() => {
-      setViewportSize({ width: element.clientWidth, height: element.clientHeight });
+      if(element.clientWidth&&element.clientHeight)setViewportSize({ width: element.clientWidth, height: element.clientHeight });
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -131,7 +120,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     enterClass: '',
   });
 
-  // Laser & Spotlight states
+  // Laser state
   const [laserState, setLaserState] = useState<LaserPointerState>({
     x: 0.5,
     y: 0.5,
@@ -140,54 +129,21 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     trail: [],
   });
 
-  const [spotlightState, setSpotlightState] = useState<SpotlightState>({
-    x: 0.5,
-    y: 0.5,
-    active: false,
-    radius: spotlightRadius,
-  });
-
   const layout = useMemo(() => getPdfLayout(resolvedSize.width, resolvedSize.height,
     viewportSize.width, viewportSize.height, zoomMode, zoomFactor),
   [resolvedSize.width, resolvedSize.height, viewportSize.width, viewportSize.height, zoomMode, zoomFactor]);
   const slideWidth = layout.width;
   const slideHeight = layout.height;
+  const touchSurface = useTouchSurface(scrollRef, layout.zoom, value => onZoomChange?.(value),
+    presentationMode ? onWheelNavigate : undefined, penOnly);
 
   useEffect(() => { onScaleChange?.(layout.zoom); }, [layout.zoom, onScaleChange]);
-
-  useEffect(() => () => { if (touchFrame.current !== null) cancelAnimationFrame(touchFrame.current); }, []);
-
-  const sampleTouch = () => {
-    const element = scrollRef.current, base = touchBase.current, sample = touch.current.sample();
-    if (!element || !base || !sample) return;
-    if (sample.pinching) {
-      const bounds = element.getBoundingClientRect();
-      zoomAnchor.current = { x: sample.center.x - bounds.left, y: sample.center.y - bounds.top,
-        left: element.scrollLeft, top: element.scrollTop };
-      onZoomChange?.(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, base.zoom * sample.ratio)));
-    } else if (!presentationMode) {
-      element.scrollLeft = base.left - sample.dx;
-      element.scrollTop = base.top - sample.dy;
-    }
-  };
-
-  const endTouch = (event: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
-    if (event.pointerType === 'pen') { penId.current = null; penUntil.current = Date.now() + 800; return; }
-    if (event.pointerType !== 'touch') return;
-    if (suppressed.current.delete(event.pointerId)) { event.preventDefault(); event.stopPropagation(); return; }
-    const result = touch.current.up(event.pointerId, cancelled);
-    if (result.blocked || stylusOnly) { event.preventDefault(); event.stopPropagation(); }
-    if (result.direction && presentationMode) onWheelNavigate?.(result.direction);
-    if (!touch.current.points.size) { touchBase.current = null; dragRef.current = null; }
-  };
 
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
     const previous = previousLayout.current;
-    const resetting = previousZoomReset.current !== zoomResetKey;
-    previousZoomReset.current = zoomResetKey;
-    if (!resetting && previous?.pdf === pdfDoc && previous.page === currentSlide && zoomMode === 'custom') {
+    if (previous?.pdf === pdfDoc && previous.page === currentSlide && zoomMode === 'custom') {
       const anchor = zoomAnchor.current;
       const position = getZoomScroll(previous.width, previous.height, slideWidth, slideHeight,
         element.clientWidth, element.clientHeight, anchor?.left ?? previous.left, anchor?.top ?? previous.top,
@@ -201,7 +157,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     zoomAnchor.current = null;
     previousLayout.current = { pdf: pdfDoc, page: currentSlide, width: slideWidth, height: slideHeight,
       left: element.scrollLeft, top: element.scrollTop };
-  }, [pdfDoc, currentSlide, slideWidth, slideHeight, zoomMode, zoomResetKey]);
+  }, [pdfDoc, currentSlide, slideWidth, slideHeight, zoomMode]);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -214,7 +170,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
         const bounds = element.getBoundingClientRect();
         zoomAnchor.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top,
           left: element.scrollLeft, top: element.scrollTop };
-        onZoomChange?.(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, layout.zoom * Math.exp(-deltaY * 0.0015))));
+        if(onZoomStep)onZoomStep(deltaY<0?1:-1);else onZoomChange?.(stepZoom(layout.zoom,deltaY<0?1:-1));
       } else if (element.scrollHeight > element.clientHeight + 2 || element.scrollWidth > element.clientWidth + 2) {
         element.scrollBy({ left: event.shiftKey ? deltaY : event.deltaX * deltaScale,
           top: event.shiftKey ? 0 : deltaY });
@@ -224,7 +180,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
-  }, [layout.zoom, onZoomChange, onWheelNavigate]);
+  }, [layout.zoom, onZoomChange, onZoomStep, onWheelNavigate]);
 
   // Handle slide transitions
   useEffect(() => {
@@ -270,7 +226,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
     }, transitionConfig.durationMs);
 
     return () => clearTimeout(timer);
-  }, [currentSlide, transitionConfig.type, transitionConfig.durationMs, transitionEngine]);
+  }, [currentSlide, transitionConfig, transitionEngine]);
 
   // Render current slide
   useEffect(() => {
@@ -292,7 +248,6 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
           console.warn('Primary slide render warning:', err);
         }
       });
-    return () => PdfRenderer.cancel(canvas);
   }, [pdfDoc, currentSlide, containerWidth, containerHeight, slideWidth, slideHeight]);
 
   // Render previous slide during transition
@@ -311,7 +266,6 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
         1
       )
       .catch(() => {});
-    return () => PdfRenderer.cancel(canvas);
   }, [pdfDoc, transitionState, slideWidth, slideHeight]);
 
   return (
@@ -319,6 +273,10 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
       ref={scrollRef}
       className="transition-viewport pdf-scroll-viewport"
       data-zoom-mode={zoomMode}
+      data-page-number={currentSlide}
+      data-page-count={pdfDoc.numPages}
+      role="region"
+      aria-label={`PDF 페이지 ${currentSlide} / ${pdfDoc.numPages}`}
       onScroll={() => {
         const element = scrollRef.current;
         if (element && previousLayout.current) {
@@ -327,66 +285,39 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
         }
       }}
       onPointerDownCapture={(event) => {
+        touchSurface.onPointerDownCapture(event);
+        if(event.isPropagationStopped()) return;
         const element = scrollRef.current;
-        if (!element || (event.target instanceof Element && event.target.closest('button,input,textarea,select'))) return;
-        if (event.pointerType === 'pen') {
-          if (touch.current.points.size) window.dispatchEvent(new Event('crowshow-cancel-touch-ink'));
-          for (const id of touch.current.points.keys()) suppressed.current.add(id);
-          touch.current.reset(); dragRef.current = null;
-          penId.current = event.pointerId;
-          return;
-        }
-        if (event.pointerType === 'touch') {
-          if (penId.current !== null || Date.now() < penUntil.current) {
-            suppressed.current.add(event.pointerId); event.preventDefault(); event.stopPropagation(); return;
-          }
-          const wasBlocked = touch.current.blocked;
-          const blocked = touch.current.down(event.pointerId, { x: event.clientX, y: event.clientY });
-          if (blocked && !wasBlocked) {
-            touchBase.current = { zoom: layout.zoom, left: element.scrollLeft, top: element.scrollTop };
-            window.dispatchEvent(new Event('crowshow-cancel-touch-ink')); dragRef.current = null;
-            for (const id of touch.current.points.keys()) {
-              try { element.setPointerCapture(id); } catch { /* A cancelled pointer may already have ended. */ }
-            }
-          }
-          if (blocked || stylusOnly) { event.preventDefault(); event.stopPropagation(); }
-          return;
-        }
-        if (!element || !(event.button === 1 || (event.button === 0 && event.shiftKey))
-          || (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight)) return;
-        dragRef.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop };
+        if (!element || !(event.button === 2 || event.button === 1 || (event.button === 0 && event.shiftKey))) return;
+        if ((event.target as HTMLElement).closest('input,textarea,button,select')) return;
+        dragRef.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop, right:event.button===2, moved:false, started:performance.now() };
         element.setPointerCapture(event.pointerId);
         event.preventDefault(); event.stopPropagation();
       }}
       onPointerMoveCapture={(event) => {
-        if (event.pointerType !== 'touch') return;
-        if (suppressed.current.has(event.pointerId)) { event.preventDefault(); event.stopPropagation(); return; }
-        touch.current.move(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (touch.current.blocked) {
-          event.preventDefault(); event.stopPropagation();
-          if (touchFrame.current !== null) cancelAnimationFrame(touchFrame.current);
-          touchFrame.current = requestAnimationFrame(() => { touchFrame.current = null; sampleTouch(); });
-        } else if (stylusOnly) { event.preventDefault(); event.stopPropagation(); }
-      }}
-      onPointerUpCapture={(event) => endTouch(event)}
-      onPointerCancelCapture={(event) => endTouch(event, true)}
-      onPointerMove={(event) => {
+        touchSurface.onPointerMoveCapture(event);
+        if(event.isPropagationStopped()) return;
         const drag = dragRef.current;
         const element = scrollRef.current;
         if (!drag || !element) return;
+        if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>5) drag.moved=true;
+        event.preventDefault();event.stopPropagation();
         element.scrollLeft = drag.left - (event.clientX - drag.x);
         element.scrollTop = drag.top - (event.clientY - drag.y);
       }}
-      onPointerUp={(event) => {
+      onPointerUpCapture={(event) => {
+        touchSurface.onPointerUpCapture(event);
+        const drag=dragRef.current;
+        if(drag){event.preventDefault();event.stopPropagation(); }
         dragRef.current = null;
         if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       }}
+      onPointerCancelCapture={touchSurface.onPointerCancelCapture}
       onPointerCancel={() => { dragRef.current = null; }}
       style={
         {
           '--trans-duration': `${transitionConfig.durationMs}ms`,
           '--trans-easing': transitionConfig.easing,
-          touchAction: 'none',
         } as React.CSSProperties
       }
     >
@@ -419,14 +350,7 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
         <canvas ref={primaryCanvasRef} className="pdf-canvas" />
 
         {/* Interactive Annotation Canvas */}
-        <AnnotationCanvas textStyle={textStyle} onTextStyleChange={onTextStyleChange}
-          key={currentSlide}
-          onPanStart={(event) => {
-            const element = scrollRef.current;
-            if (!element) return;
-            dragRef.current = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop };
-            element.setPointerCapture(event.pointerId);
-          }}
+        <AnnotationCanvas
           slideNumber={currentSlide}
           width={slideWidth}
           height={slideHeight}
@@ -436,26 +360,23 @@ export const TransitionContainer: React.FC<TransitionContainerProps> = ({
           highlighterColor={highlighterColor}
           highlighterWidth={highlighterWidth}
           laserColor={laserColor}
-          spotlightRadius={spotlightRadius}
           shapeType={shapeType}
-          shapeFill={shapeFill}
+          shapeFill={shapeFill} shapeWidth={shapeWidth} shapeBorder={shapeBorder} shapeFillColor={shapeFillColor} shapeOpacity={shapeOpacity} laserSize={laserSize} laserTrailDurationMs={laserTrailDurationMs}
+          eraserMode={eraserMode}
+          eraserWidth={eraserWidth} enableTilt={enableTilt}
           enableStylusPressure={enableStylusPressure}
-          laserTrailEnabled={laserTrailEnabled}
           readOnly={readOnly}
+          penOnly={penOnly}
           onRequestSelectTool={onRequestSelectTool}
           onLaserChange={setLaserState}
-          onSpotlightChange={setSpotlightState}
         />
 
-        {/* Presentation Effects Layer (Laser, Spotlight with 1.5x magnifier, Curtains) */}
+        {/* Presentation Effects Layer (Laser and screen curtains) */}
         <EffectsLayer
           width={slideWidth}
           height={slideHeight}
           laserState={laserState}
-          laserWidth={laserWidth}
-          spotlightState={spotlightState}
           screenCurtain={screenCurtain}
-          sourceCanvasRef={primaryCanvasRef}
         />
       </div>
       </div>

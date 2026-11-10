@@ -48,18 +48,10 @@ export class EraserEngine {
   ): boolean {
     const pts = stroke.points;
     if (pts.length === 0) return false;
-    if (stroke.tool === 'shape' && stroke.rotation) {
-      const a = pts[0], b = pts[pts.length - 1];
-      const cx = (a.x+b.x)*canvasWidth/2, cy = (a.y+b.y)*canvasHeight/2;
-      const dx = point.x*canvasWidth-cx, dy = point.y*canvasHeight-cy;
-      const cos = Math.cos(-stroke.rotation), sin = Math.sin(-stroke.rotation);
-      point = {...point,x:(cx+dx*cos-dy*sin)/canvasWidth,y:(cy+dx*sin+dy*cos)/canvasHeight};
-    }
 
     const aspectRatio = canvasHeight / canvasWidth;
     // Normalized threshold
     const normTolerance = (tolerancePixels + stroke.width / 2) / canvasWidth;
-    const verticalTolerance = (tolerancePixels + stroke.width / 2) / canvasHeight;
 
     // Fast bounding box check
     let minX = pts[0].x;
@@ -87,8 +79,8 @@ export class EraserEngine {
     if (
       point.x < minX - normTolerance ||
       point.x > maxX + normTolerance ||
-      point.y < minY - verticalTolerance ||
-      point.y > maxY + verticalTolerance
+      point.y < minY - normTolerance ||
+      point.y > maxY + normTolerance
     ) {
       return false;
     }
@@ -104,12 +96,12 @@ export class EraserEngine {
     // Shape hit testing
     if (stroke.tool === 'shape') {
       // If filled shape, hitting inside the bounding box erases it
-      if (stroke.shapeFill || ['crow','check-mark','pointing-finger'].includes(stroke.shapeType || '')) {
+      if (stroke.shapeFill) {
         return (
           point.x >= minX - normTolerance &&
           point.x <= maxX + normTolerance &&
-          point.y >= minY - verticalTolerance &&
-          point.y <= maxY + verticalTolerance
+          point.y >= minY - normTolerance &&
+          point.y <= maxY + normTolerance
         );
       }
       // If outlined shape or line, check proximity to edges or line
@@ -120,8 +112,8 @@ export class EraserEngine {
       // Outlined shapes: proximity to bounding box perimeter or center
       const nearLeft = Math.abs(point.x - minX) <= normTolerance;
       const nearRight = Math.abs(point.x - maxX) <= normTolerance;
-      const nearTop = Math.abs(point.y - minY) <= verticalTolerance;
-      const nearBottom = Math.abs(point.y - maxY) <= verticalTolerance;
+      const nearTop = Math.abs(point.y - minY) <= normTolerance;
+      const nearBottom = Math.abs(point.y - maxY) <= normTolerance;
       if (nearLeft || nearRight || nearTop || nearBottom) return true;
       // Or general touch within box for smaller shapes
       const boxW = maxX - minX;

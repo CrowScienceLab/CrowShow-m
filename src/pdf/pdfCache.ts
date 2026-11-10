@@ -1,5 +1,4 @@
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
-import { getRenderDensity } from './pdfViewport';
 
 interface CacheEntry {
   pageNumber: number;
@@ -128,9 +127,7 @@ export class PdfCache {
       error.name = 'RenderingCancelledException';
       throw error;
     }
-    const desired = page.getViewport({ scale });
-    const boundedScale = scale * Math.min(1, getRenderDensity(desired.width, desired.height, 1));
-    const viewport = page.getViewport({ scale: boundedScale });
+    const viewport = page.getViewport({ scale });
 
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width);
@@ -154,7 +151,7 @@ export class PdfCache {
     try {
       await renderTask.promise;
       if (generation === this.generation) {
-        this.set(pdf, pageNumber, boundedScale, canvas, canvas.width, canvas.height);
+        this.set(pdf, pageNumber, scale, canvas, canvas.width, canvas.height);
       }
       return canvas;
     } finally {

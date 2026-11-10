@@ -9,7 +9,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     watch: {
-      ignored: ['**/src-tauri/**', '**/tmp/**', '**/release/**'],
+      usePolling: process.platform === 'win32',
+      interval: 500,
+      ignored: ['**/src-tauri/**', '**/tmp/**', '**/release/**', '**/docs/maintenance/**', '**/public/pdfjs/**'],
     },
   },
 })
