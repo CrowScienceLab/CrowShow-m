@@ -1,4 +1,5 @@
 import React from 'react';
+import { version } from '../../package.json';
 import type { AppSettings } from '../types/settings';
 import type { TransitionType } from '../types/presentation';
 import { Settings, X, Moon, Sun, Palette, RefreshCw, FileType2 } from 'lucide-react';
@@ -150,7 +151,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="settings-row settings-about-row">
             <div className="settings-label-group" style={{ width: '100%' }}>
-              <span className="settings-label">CrowShow v1.5 · Crow Science Lab</span>
+              <span className="settings-label">CrowShow-m v{version} · Android · Crow Science Lab</span>
               <span className="settings-desc">
                 오프라인 PDF 수업을 위한 프레젠테이션 플레이어
               </span>

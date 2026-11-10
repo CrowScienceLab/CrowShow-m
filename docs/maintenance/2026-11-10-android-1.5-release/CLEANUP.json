@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-10",
+  "deletedLogicalBytes": 22724550977,
+  "freeBefore": 165956866048,
+  "freeAfter": 184191258624,
+  "targets": [
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\target",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\00-target",
+      "bytes": 18055810530,
+      "files": 20930,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\gen\\android\\app\\build",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\01-build",
+      "bytes": 2138101778,
+      "files": 2872,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\gen\\android\\build",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\02-build",
+      "bytes": 5966727,
+      "files": 19,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\gen\\android\\.gradle",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\03-.gradle",
+      "bytes": 6263327,
+      "files": 40,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\gen\\android\\buildSrc\\build",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\04-build",
+      "bytes": 654638,
+      "files": 122,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\gen\\android\\buildSrc\\.gradle",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\05-.gradle",
+      "bytes": 107160,
+      "files": 6,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\src-tauri\\gen\\android\\app\\src\\main\\jniLibs",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\06-jniLibs",
+      "bytes": 285335024,
+      "files": 2,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-packaging",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\07-2026-11-10-crowshow-m-packaging",
+      "bytes": 896527029,
+      "files": 24,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\_archive\\2026-10-09-crowshow-pdf-defaults-package",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\08-2026-10-09-crowshow-pdf-defaults-package",
+      "bytes": 289223486,
+      "files": 4,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-publish-rebuild",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\09-2026-11-10-crowshow-m-publish-rebuild",
+      "bytes": 301311479,
+      "files": 8,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-1.2.6-arm64-test.apk",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\10-CrowShow-1.2.6-arm64-test.apk",
+      "bytes": 147872076,
+      "files": 1,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-1.2.7-arm64-test.apk",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\11-CrowShow-1.2.7-arm64-test.apk",
+      "bytes": 147873188,
+      "files": 1,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-1.2.8-arm64-test.apk",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\12-CrowShow-1.2.8-arm64-test.apk",
+      "bytes": 148462375,
+      "files": 1,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-m-1.5.0-arm64-review.apk",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\13-CrowShow-m-1.5.0-arm64-review.apk",
+      "bytes": 150447219,
+      "files": 1,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-m-1.5.0-arm64-review.apk.sha256",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\14-CrowShow-m-1.5.0-arm64-review.apk.sha256",
+      "bytes": 101,
+      "files": 1,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-m-1.5.0-x86_64-emulator.apk",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\15-CrowShow-m-1.5.0-x86_64-emulator.apk",
+      "bytes": 150594736,
+      "files": 1,
+      "status": "deleted"
+    },
+    {
+      "originalPath": "D:\\App coding\\CrowShow_m\\release\\android\\CrowShow-m-1.5.0-x86_64-emulator.apk.sha256",
+      "stagedPath": "D:\\App coding\\_archive\\2026-11-10-crowshow-m-regenerable-cleanup\\16-CrowShow-m-1.5.0-x86_64-emulator.apk.sha256",
+      "bytes": 104,
+      "files": 1,
+      "status": "deleted"
+    }
+  ],
+  "preserved": [
+    "Final 1.5.0 ARM64 and x86_64 APKs + SHA256SUMS",
+    "Previous published 1.2.9 APK",
+    "Project sources and Git history",
+    "Before-1.5 source backup and validation scripts",
+    "SDK, NDK, node_modules, shared dependency caches, signing key",
+    "User app data and original documents",
+    "PC CrowShow source and releases"
+  ]
+}

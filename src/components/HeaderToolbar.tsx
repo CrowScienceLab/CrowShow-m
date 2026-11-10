@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
 import type { TransitionType } from '../types/presentation';
@@ -24,7 +25,7 @@ export const HeaderToolbar: React.FC<HeaderToolbarProps> = ({ onOpenHelp,notesOp
   }, []);
   return (
     <header className="fluent-command-bar" aria-label="CrowShow 명령 메뉴">
-      <div className="command-brand" title="Crow Science Lab"><img src="./yellow-billed-crow.png" alt="노란부리까마귀" /><span>CrowShow-m</span><small>v1.5</small></div>
+      <div className="command-brand" title="Crow Science Lab"><img src="./yellow-billed-crow.png" alt="노란부리까마귀" /><span>CrowShow-m</span><small>v{version}</small></div>
       <button className="command-button" onClick={onOpenFile} title="PDF 열기"><FolderOpen size={17} /><span>열기</span></button>
       <button className="command-button primary" onClick={onStartPresentation} title="슬라이드쇼 (F5)"><Play size={16} fill="currentColor" /><span>슬라이드쇼</span></button>
       <button className={`command-button note-command ${notesOpen?'active':''}`} onClick={onToggleNotes} aria-label="노트 (N)" title="노트 (N)" aria-pressed={notesOpen}><NotebookPen size={18}/></button>

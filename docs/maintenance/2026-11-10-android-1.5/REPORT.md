@@ -1,5 +1,7 @@
 # CrowShow-m Android 1.5 개발 및 검증
 
+> 최신 보정(2026-11-10): 사용자가 모바일 테스트 정상 작동을 확인하고 GitHub 등록을 지시했습니다. 아래 업로드 보류 문구는 개발 당시 이력입니다. 현행 상태는 `HANDOFF.md`와 `docs/maintenance/2026-11-10-android-1.5-release/REPORT.md`를 확인하세요.
+
 날짜: 2026-11-10 / 제작: Crow Science Lab
 
 사용자 요청: 배포된 PC 1.5와 같은 기능의 Android판 개발. 업로드는 기능 확인 후 진행한다.

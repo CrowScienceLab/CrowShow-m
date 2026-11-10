@@ -1,0 +1,16 @@
+[
+  {
+    "file": "CrowShow-m-v1.5.0-Android-arm64.apk",
+    "abi": "arm64",
+    "size": 150447219,
+    "sha256": "c324b6c47d7b6033a4852794980ba48b4b9c3d3f225401c283aef9b38802baa4",
+    "badging": "package: name='lab.crowscience.crowshow.debug' versionCode='1005000' versionName='1.5.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\nsdkVersion:'24'\ntargetSdkVersion:'37'\napplication-label:'CrowShow-m'\nnative-code: 'arm64-v8a'"
+  },
+  {
+    "file": "CrowShow-m-v1.5.0-Android-x86_64-emulator.apk",
+    "abi": "x86_64",
+    "size": 150594800,
+    "sha256": "af2d2be54c210199e0f754525c9fc1a93a8810bd8e6a4df58da7726d02ffc801",
+    "badging": "package: name='lab.crowscience.crowshow.debug' versionCode='1005000' versionName='1.5.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\nsdkVersion:'24'\ntargetSdkVersion:'37'\napplication-label:'CrowShow-m'\nnative-code: 'x86_64'"
+  }
+]
