@@ -1,3 +1,7 @@
+#[cfg(target_os = "android")]
+mod hwp_conversion;
+#[cfg(target_os = "android")]
+mod hwp_cache;
 #[cfg(desktop)]
 mod desktop {
     use serde::{Deserialize, Serialize};
@@ -300,6 +304,27 @@ pub fn run() {
         desktop::open_pdf_defaults
     ]);
 
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(
+        tauri::plugin::Builder::<_, ()>::new("bundled-navigation")
+            .on_navigation(|_, url| {
+                (matches!(url.scheme(), "http" | "https")
+                    && url.host_str() == Some("tauri.localhost")
+                    && url.port().is_none())
+                    || (cfg!(debug_assertions)
+                        && url.scheme() == "http"
+                        && url.host_str() == Some("localhost")
+                        && url.port() == Some(5173))
+            })
+            .build(),
+    ).invoke_handler(tauri::generate_handler![
+        hwp_conversion::begin_hwp_transfer,
+        hwp_conversion::append_hwp_chunk,
+        hwp_conversion::convert_hwp_to_pdf,
+        hwp_conversion::read_hwp_pdf_chunk,
+        hwp_conversion::release_hwp_transfer,
+        hwp_conversion::clear_hwp_conversion_cache
+    ]);
     builder
         .setup(|app| {
             if cfg!(debug_assertions) {

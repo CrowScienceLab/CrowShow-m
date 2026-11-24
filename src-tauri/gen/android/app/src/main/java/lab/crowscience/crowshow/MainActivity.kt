@@ -43,6 +43,8 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     activeWebView = webView
     super.onWebViewCreate(webView)
+    webView.settings.allowFileAccess = false
+    if (!BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(false)
     // The app handles pen strokes itself. Native handwriting replaced the
     // keyboard with a small icon strip when an emulator mouse focused text.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -76,7 +78,9 @@ class MainActivity : TauriActivity() {
       }
 
       @JavascriptInterface
-      fun printHtml(html: String) { runOnUiThread { if(bundledOrigin())output.print(html) } }
+      fun printHtml(html: String) {
+        if (html.length <= 48 * 1024 * 1024) runOnUiThread { if (bundledOrigin()) output.print(html) }
+      }
 
       @JavascriptInterface
       fun showAudienceDisplay(): Boolean = output.openAudience()
@@ -125,6 +129,11 @@ class MainActivity : TauriActivity() {
             webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('crowshow-save-result',{detail:$detail}))", null)
           }
           if (saving) { finish("다른 파일을 저장 중입니다."); return@runOnUiThread }
+          if (base64.length > 350 * 1024 * 1024 || name.length > 255 || key.length > 128 ||
+              mime !in setOf("application/pdf", "application/json", "application/octet-stream")) {
+            finish("저장할 파일의 형식 또는 크기를 확인해 주세요.")
+            return@runOnUiThread
+          }
           saving = true
           val destinations = getSharedPreferences("notebook_destinations", MODE_PRIVATE)
           val existing = if(key.isNotEmpty() && !saveAs)destinations.getString(key, null) else null

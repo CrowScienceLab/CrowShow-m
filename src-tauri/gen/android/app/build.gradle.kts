@@ -31,6 +31,13 @@ android {
         versionName = mobileVersion
     }
     buildTypes {
+        create("privateApk") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+            matchingFallbacks += listOf("release")
+        }
         getByName("debug") {
             applicationIdSuffix = ".debug"
             manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -55,6 +62,9 @@ android {
                 }.files.toTypedArray()
             )
         }
+    }
+    packaging {
+        jniLibs.useLegacyPackaging = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
