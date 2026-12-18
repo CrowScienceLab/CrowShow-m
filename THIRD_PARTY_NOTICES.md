@@ -1,5 +1,13 @@
 # Third-party notices
 
+## Web-PPT
+
+CrowShow uses `@web-ppt/core` and its `fflate` dependency to display slides
+locally. Both are distributed under the MIT license.
+
+- Web-PPT: https://github.com/unStone/web-ppt
+- Licenses: distributed as `licenses/web-ppt-MIT.txt` and `licenses/fflate-MIT.txt`
+
 ## Google Material Icons — `touch_app`
 
 CrowShow의 검지손가락 도형은 Google Material Icons의 `touch_app` SVG 경로를

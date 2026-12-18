@@ -41,11 +41,11 @@ export function StartScreen(props: StartScreenProps) {
           onDrop={() => setDragging(false)}
         >
           <strong>문서 또는 프로젝트·노트 파일을 놓으세요</strong>
-          <span>{props.supportsKoreanDocuments ? '.pdf · .hwp · .hwpx' : '.pdf'} · .crowshow · .crownotebook</span>
+          <span>{props.supportsKoreanDocuments ? '.pdf · .hwp · .hwpx' : '.pdf'} · .ppt · .pptx · .crowshow · .crownotebook</span>
         </div>
 
         <div className="start-card-actions">
-          <button type="button" className="command-button primary" onClick={props.onOpenPdf}><FolderOpen size={18} />{props.supportsKoreanDocuments ? '문서 열기' : 'PDF 열기'}</button>
+          <button type="button" className="command-button primary" onClick={props.onOpenPdf}><FolderOpen size={18} />문서 열기</button>
           <button type="button" className="command-button note-command" disabled={props.notebookLoading} onClick={props.onStartNotebook}><NotebookIcon size={18} />노트 시작</button>
         </div>
 

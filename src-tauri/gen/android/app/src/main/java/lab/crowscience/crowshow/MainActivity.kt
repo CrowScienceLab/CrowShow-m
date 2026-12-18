@@ -9,6 +9,7 @@ import android.net.Uri
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.view.KeyEvent
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -20,6 +21,7 @@ class MainActivity : TauriActivity() {
   override val handleBackNavigation = false
   private var saving = false
   private val pdfInbox by lazy { AndroidPdfInbox(this) }
+  @Volatile private var slidePreview = false
   private var activeWebView: WebView? = null
   private val output by lazy { AndroidOutput(this) { activeWebView?.evaluateJavascript("window.dispatchEvent(new Event('crowshow-audience-closed'))",null) } }
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +42,23 @@ class MainActivity : TauriActivity() {
     super.onDestroy()
   }
 
+  // WebView consumes the first D-pad press to leave touch mode.
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    val step = when (event.keyCode) {
+      KeyEvent.KEYCODE_DPAD_LEFT -> -1
+      KeyEvent.KEYCODE_DPAD_RIGHT -> 1
+      else -> return super.dispatchKeyEvent(event)
+    }
+    val webView = activeWebView
+    if (!slidePreview || webView == null || !event.hasNoModifiers()) return super.dispatchKeyEvent(event)
+    if (event.action == KeyEvent.ACTION_DOWN) {
+      webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('crowshow-slide-step',{detail:$step}))", null)
+    }
+    return true
+  }
+
   override fun onWebViewCreate(webView: WebView) {
+    slidePreview = false
     activeWebView = webView
     super.onWebViewCreate(webView)
     webView.settings.allowFileAccess = false
@@ -68,6 +86,13 @@ class MainActivity : TauriActivity() {
       }
     })
     webView.addJavascriptInterface(object {
+      @JavascriptInterface
+      fun setSlidePreview(visible: Boolean) {
+        slidePreview = visible
+        if (visible) webView.post {
+          if (slidePreview && activeWebView === webView) webView.requestFocusFromTouch()
+        }
+      }
       @JavascriptInterface
       fun openExternalUrl(value: String) {
         runOnUiThread {

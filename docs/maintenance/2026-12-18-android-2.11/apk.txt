@@ -1,0 +1,6 @@
+package: name='lab.crowscience.crowshow.debug' versionCode='2011000' versionName='2.11.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'37'
+native-code: 'arm64-v8a'
+V2 Signer: certificate SHA-256 digest: 8800a992089aa80d1b52f0c4e22f00be95c8b91b6889e11f635d88f13870861a
+357516C1C654874BA5112F52F905A870BCE5601CB4187BCA218ED603E7CDD670  CrowShow-m-v2.11.0-Android-arm64-dev.apk

@@ -46,6 +46,8 @@ import { editPdf, fitPdfToA4, remapAnnotations, remapPages, type PageEdit } from
 import { downloadBytes, encodePdf, decodePdf } from './utils/download';
 import type { ToolDockProps } from './components/ToolDock';
 import { readProject } from './utils/projectValidation';
+const PresentationPreview = React.lazy(() => import('./components/PresentationPreview'));
+
 interface DocumentSnapshot {bytes:Uint8Array;annotations:SlideAnnotationMap;notes:Record<number,string>;transitions:Record<number,TransitionType>;slide:number;notebook:NotebookData|null;}
 const STANDALONE_NOTEBOOK_ID = 'standalone';
 
@@ -99,6 +101,7 @@ export const App: React.FC = () => {
 
   // --- DOCUMENT STATE ---
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
+  const [presentation, setPresentation] = useState<{ file: File; request: number } | null>(null);
   const [docInfo, setDocInfo] = useState<PdfDocumentInfo | null>(null);
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [recentFiles, setRecentFiles] = useState<RecentPdfDocument[]>(() => {
@@ -197,7 +200,8 @@ export const App: React.FC = () => {
   useEffect(()=>{
     const back=(event:Event)=>{
       const popup=document.querySelector<HTMLButtonElement>('.tool-popup [aria-label="서브 메뉴 닫기"]');
-      if(popup)popup.click();
+      if (presentation) setPresentation(null);
+      else if(popup)popup.click();
       else if(showPdfGuide)setShowPdfGuide(false);
       else if(showHelp)setShowHelp(false);
       else if(showSettingsModal)setShowSettingsModal(false);
@@ -208,7 +212,7 @@ export const App: React.FC = () => {
       else return;
       event.preventDefault();
     };window.addEventListener('crowshow-back',back);return()=>window.removeEventListener('crowshow-back',back);
-  },[showPdfGuide,showHelp,showSettingsModal,printOpen,showGoToModal,notesOpen,viewMode]);
+  },[presentation,showPdfGuide,showHelp,showSettingsModal,printOpen,showGoToModal,notesOpen,viewMode]);
 
   // --- REFS & SINGLETONS ---
   const [presentationTimer] = useState(() => new PresentationTimer());
@@ -271,7 +275,7 @@ export const App: React.FC = () => {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [viewMode, isSidebarOpen, pdfDoc]);
+  }, [viewMode, isSidebarOpen, pdfDoc, presentation]);
 
   // Load PDF helper
   const loadPdfData = useCallback(async (
@@ -286,7 +290,13 @@ export const App: React.FC = () => {
     try {
       const sourceBytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
       const loader = PdfLoader.getInstance();
-      const info = await loader.loadFromBuffer(sourceBytes, fileName, size);
+      let annotations: SlideAnnotationMap = {};
+      let loadedNotebook: NotebookData | null = null;
+      const info = await loader.loadFromBuffer(sourceBytes, fileName, size, async id => {
+        annotations = await annotationStore.readDocument(id);
+        loadedNotebook = await loadNotebook(id);
+        if (request !== pdfLoadRequestRef.current) throw new Error('PDF load superseded');
+      });
       if (request !== pdfLoadRequestRef.current) return;
       const pdf = loader.getPdfDocument();
 
@@ -295,7 +305,8 @@ export const App: React.FC = () => {
       pdfCache.clear();
       setPdfDoc(pdf);
       setNotesOpen(false);
-      setNotebook(null);
+      setPresentation(null);
+      setNotebook(loadedNotebook);
       setDocInfo(info);
       setPdfBytes(sourceBytes);
       setCurrentSlide(1);
@@ -303,10 +314,8 @@ export const App: React.FC = () => {
       setZoomMode('fit-width');
       setScreenCurtain('none');
       setIsAutoPlaying(false);
-      await annotationStore.setDocument(info.id);
-      if(request!==pdfLoadRequestRef.current)return;
-      setDocUndo([]);setDocRedo([]);setNotesOpen(false);
-      const loadedNotebook=await loadNotebook(info.id);if(request!==pdfLoadRequestRef.current)return;setNotebook(loadedNotebook);
+      annotationStore.activateDocument(info.id, annotations);
+      setDocUndo([]);setDocRedo([]);
 
       try {
         setSpeakerNotes(JSON.parse(localStorage.getItem(`crowshow_notes_${info.id}`) || '{}'));
@@ -344,7 +353,7 @@ export const App: React.FC = () => {
     } catch (err) {
       if (request !== pdfLoadRequestRef.current) return;
       console.error('PDF Load Error:', err);
-      alert('PDF 파일을 불러오는 중 오류가 발생했습니다.');
+      alert(err instanceof Error && /저장된|MiB/.test(err.message) ? err.message : 'PDF 파일을 불러오는 중 오류가 발생했습니다.');
     }
   }, [annotationStore, pdfCache, setZoomMode]);
 
@@ -400,6 +409,7 @@ export const App: React.FC = () => {
   }, [isAutoPlaying, viewMode, docInfo, currentSlide,changeZoom,settings.autoPlayIntervalSeconds, settings.autoPlayLoop]);
 
   const sendAudienceState = useCallback((type: 'initialize' | 'navigate' = 'navigate') => {
+    if (presentation) return;
     if(isAndroidApp()&&pdfDoc){updateAndroidAudience({pdf:pdfDoc,page:currentSlide,annotations:annotationStore.getSnapshot()});return;}
     const target = audienceWindowRef.current;
     if (!target || target.closed || !docInfo) return;
@@ -417,7 +427,7 @@ export const App: React.FC = () => {
         settings.transitionDurationMs
       ).annotations,
     }, window.location.origin);
-  }, [annotationStore, currentSlide, docInfo, pdfBytes,pdfDoc, settings.defaultTransition, settings.transitionDurationMs, slideTransitions]);
+  }, [presentation, annotationStore, currentSlide, docInfo, pdfBytes,pdfDoc, settings.defaultTransition, settings.transitionDurationMs, slideTransitions]);
 
   useEffect(() => {
     sendAudienceState('navigate');
@@ -537,6 +547,7 @@ export const App: React.FC = () => {
 
   // Centralized keyboard shortcuts
   useEffect(() => {
+    if (presentation) return;
     const shortcutManager = new KeyboardShortcutManager();
 
     const handleShortcut = (action: ShortcutAction) => {
@@ -639,7 +650,7 @@ export const App: React.FC = () => {
     docInfo,
     viewMode,
     showGoToModal,
-    showSettingsModal,showHelp,
+    showSettingsModal,showHelp,presentation,
     printOpen, notesOpen, editBusy, toggleNotebook, pdfDoc,
     handleNavigate,
     handleStartPresentation,
@@ -660,10 +671,17 @@ export const App: React.FC = () => {
     const request = ++pdfLoadRequestRef.current;
     setPendingHwpPreview(null);
     if (format) {
+      setPresentation(null);
       conversionInProgress.current = true;
       setConvertingDocument(true);
     }
     try {
+      if (/\.pptx?$/i.test(file.name)) {
+        if (file.size > 64 * 1024 * 1024) throw new Error('PPT·PPTX는 64 MiB까지 열 수 있습니다.');
+        setIsAutoPlaying(false);
+        setPresentation({ file, request });
+        return;
+      }
       if (format) {
         const { bytes, layout } = await convertKoreanDocument(file, format, refreshHwp);
         if (request !== pdfLoadRequestRef.current) return;
@@ -688,7 +706,7 @@ export const App: React.FC = () => {
   };
 
   const openAndroidDocument = useEffectEvent((payload: { name: string; size: number; bytes: Uint8Array }) => {
-    if (koreanDocumentFormat(payload.name)) {
+    if (koreanDocumentFormat(payload.name) || /\.pptx?$/i.test(payload.name)) {
       void handleOpenFile(new File([payload.bytes as Uint8Array<ArrayBuffer>], payload.name));
     } else {
       void loadPdfData(payload.bytes, payload.name, payload.size);
@@ -769,7 +787,7 @@ export const App: React.FC = () => {
   const restoreDocument=async(snapshot:DocumentSnapshot)=>{
     const loader=PdfLoader.getInstance();const info=await loader.loadFromBuffer(snapshot.bytes,docInfo!.name);
     const pdf=loader.getPdfDocument();if(!pdf)throw new Error('PDF를 열 수 없습니다.');
-    pdfCache.clear();await annotationStore.setDocument(info.id);annotationStore.setAllAnnotations(snapshot.annotations);
+    pdfCache.clear();annotationStore.activateDocument(info.id,{});annotationStore.setAllAnnotations(snapshot.annotations);
     setPdfDoc(pdf);setDocInfo(info);setPdfBytes(snapshot.bytes);setCurrentSlide(Math.min(snapshot.slide,info.totalSlides));
     setSpeakerNotes(snapshot.notes);setSlideTransitions(snapshot.transitions);setNotebook(snapshot.notebook);
     setRecentFiles(items=>{const next=[{id:info.id,name:info.name,date:new Date().toLocaleDateString(),slideCount:info.totalSlides,fileSize:snapshot.bytes.byteLength},...items.filter(item=>item.id!==info.id)].slice(0,8);try{localStorage.setItem('crowshow_recent',JSON.stringify(next));}catch{}return next;});
@@ -813,6 +831,11 @@ export const App: React.FC = () => {
   };
 
   const openSelectedFile = (file: File) => {
+    const extension = file.type === 'application/vnd.ms-powerpoint' ? '.ppt'
+      : file.type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ? '.pptx' : '';
+    if (extension && !/\.(pdf|pptx?|hwpx?|crowshow|crownotebook)$/i.test(file.name)) {
+      file = new File([file], file.name + extension, { type: file.type });
+    }
     const name = file.name.toLowerCase();
     if (name.endsWith('.crowshow')) handleImportProjectFile(file);
     else if (name.endsWith('.crownotebook')) {
@@ -833,12 +856,12 @@ export const App: React.FC = () => {
         setViewMode(mode => mode === 'presenter' ? 'normal' : mode);
         setNotesOpen(true);
       })().catch(error => alert(`노트 불러오기 실패: ${String(error)}`));
-    } else if (name.endsWith('.pdf') || file.type === 'application/pdf' || koreanDocumentFormat(name)) {
+    } else if (/\.pptx?$/.test(name) || name.endsWith('.pdf') || file.type === 'application/pdf' || koreanDocumentFormat(name)) {
       void handleOpenFile(file);
     } else {
       alert(supportsKoreanDocuments()
-        ? '.pdf, .hwp, .hwpx, .crowshow, .crownotebook 파일을 열 수 있습니다.'
-        : '.pdf, .crowshow, .crownotebook 파일을 열 수 있습니다.');
+        ? '.pdf, .ppt, .pptx, .hwp, .hwpx, .crowshow, .crownotebook 파일을 열 수 있습니다.'
+        : '.pdf, .ppt, .pptx, .crowshow, .crownotebook 파일을 열 수 있습니다.');
     }
   };
   const openDroppedFile = useEffectEvent((event: DragEvent) => {
@@ -856,6 +879,12 @@ export const App: React.FC = () => {
       window.removeEventListener('drop', drop);
     };
   }, []);
+
+  if (presentation) return (
+    <React.Suspense fallback={<p role="status">슬라이드 준비 중…</p>}>
+      <PresentationPreview key={presentation.request} file={presentation.file} onClose={() => setPresentation(null)} />
+    </React.Suspense>
+  );
 
   // PRESENTER VIEW (DUAL STUDIO)
   if (viewMode === 'presenter' && pdfDoc && docInfo) {
@@ -891,7 +920,7 @@ export const App: React.FC = () => {
       <input
         ref={fileInputRef}
         type="file"
-        accept={isAndroidApp() ? undefined : (supportsKoreanDocuments() ? '.pdf,.hwp,.hwpx,application/pdf' : '.pdf,application/pdf')}
+        accept={isAndroidApp() ? undefined : (supportsKoreanDocuments() ? '.pdf,.ppt,.pptx,.hwp,.hwpx,application/pdf' : '.pdf,.ppt,.pptx,application/pdf')}
         style={{ display: 'none' }}
         onChange={(e) => {
           const f = e.target.files?.[0];

@@ -1,3 +1,16 @@
+> 2026-12-18 개발 기준은 [Android 2.11.0 검증 기록](docs/maintenance/2026-12-18-android-2.11/REPORT.md)이다. 설치 검증용 APK는 `release/android/CrowShow-m-v2.11.0-Android-arm64-dev.apk`이다. 2.11은 로컬 개발본이며 배포는 별도 대화에서 진행한다. 아래 2.0 이력과 구분한다.
+
+# CrowShow-m Android — 현재 작업 기준
+
+- 최신 Android 릴리스는 2.0.0이며 소스 커밋은 `8a510d3`이다. 작업 경로는 `D:\App coding\CrowShow_m`이다.
+- 빌드와 실기기 검증 제한은 [ANDROID-2.0.md](ANDROID-2.0.md)에, 테스트 증거는 `docs/maintenance/2026-11-24-android-2.0`에 있다. 설치 APK는 `release/android`에 있다.
+- GitHub 저장소는 비공개다. [v2.0.0 릴리스](https://github.com/CrowScienceLab/CrowShow-m/releases/tag/v2.0.0)와 [Google Drive APK](https://drive.google.com/file/d/160-du1QYPKihv0kuuc4eEwYozTFhfRw7/view)를 구분한다.
+- Android 변환기 소스는 `vendor/rhwp`의 로컬 의존성이다. PC 소스와 Codex 임시 작업 폴더에 의존하지 않는다.
+
+---
+
+아래 내용은 2026-11-10 Android 1.5.0 배포 당시의 기록이다. 당시 보류된 문서 커밋은 v2.0.0 소스와 함께 GitHub에 올라갔다.
+
 # CrowShow-m Android — 새 채팅 인계서
 
 기준일: 2026-11-10 (한국 시간). 이 문서와 최신 사용자 확인을 개발 당시의 ‘업로드 보류’ 기록보다 우선하여 현재 상태를 파악한다.

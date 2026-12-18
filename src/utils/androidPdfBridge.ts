@@ -5,6 +5,7 @@ export interface AndroidPdfBridge {
   openAppSettings(): void;
   openExternalUrl(url: string): void;
   printHtml(html: string): void;
+  setSlidePreview?(visible: boolean): void;
   showAudienceDisplay(): boolean;
   updateAudienceFrame(base64: string): void;
 }

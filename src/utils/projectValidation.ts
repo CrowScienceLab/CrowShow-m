@@ -10,13 +10,13 @@ export function validateAnnotations(value:unknown):value is SlideAnnotationMap {
     (s.tool!=='image'||(typeof s.imageData==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(s.imageData)))&&
     (s.tool!=='link'||(typeof s.url==='string'&&/^https?:\/\//i.test(s.url)))));
 }
+const validPage=(p:{id:string;title:string;paper:string;color:string;backgroundImage?:string})=>p&&typeof p.id==='string'&&typeof p.title==='string'&&['blank','lined','grid','dots','cornell','spring'].includes(p.paper)&&/^#[0-9a-f]{6}$/i.test(p.color)&&(p.backgroundImage===undefined||/^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundImage));
+export const validBook=(b:{id?:string;title?:string;pages:unknown[];annotations:unknown;view?:{spread:number;zoom:number;mode?:string}})=>b&&Array.isArray(b.pages)&&b.pages.length>0&&b.pages.every(p=>validPage(p as Parameters<typeof validPage>[0]))&&validateAnnotations(b.annotations)&&(!b.view||([1,2].includes(b.view.spread)&&Number.isFinite(b.view.zoom)&&b.view.zoom>=.1&&b.view.zoom<=5&&(!b.view.mode||['fit-width','fit-page','custom'].includes(b.view.mode))));
 export function readProject(text:string):CrowShowProjectData {
   const value=JSON.parse(text);
   if(!value||typeof value.documentName!=='string'||!Number.isInteger(value.totalSlides)||value.totalSlides<1||!validateAnnotations(value.annotations))throw new Error('프로젝트 필기 형식이 올바르지 않습니다.');
   if(value.pdfBase64!==undefined&&typeof value.pdfBase64!=='string')throw new Error('PDF 데이터 형식이 올바르지 않습니다.');
   if(value.notebook){
-    const validPage=(p:{id:string;title:string;paper:string;color:string;backgroundImage?:string})=>p&&typeof p.id==='string'&&typeof p.title==='string'&&['blank','lined','grid','dots','cornell','spring'].includes(p.paper)&&/^#[0-9a-f]{6}$/i.test(p.color)&&(p.backgroundImage===undefined||/^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundImage));
-    const validBook=(b:{id?:string;title?:string;pages:unknown[];annotations:unknown;view?:{spread:number;zoom:number;mode?:string}})=>b&&Array.isArray(b.pages)&&b.pages.length>0&&b.pages.every(p=>validPage(p as Parameters<typeof validPage>[0]))&&validateAnnotations(b.annotations)&&(!b.view||([1,2].includes(b.view.spread)&&Number.isFinite(b.view.zoom)&&b.view.zoom>=.1&&b.view.zoom<=5&&(!b.view.mode||['fit-width','fit-page','custom'].includes(b.view.mode))));
     if(!validBook(value.notebook)||(value.notebook.books&&(!Array.isArray(value.notebook.books)||!value.notebook.books.length||!value.notebook.books.every((b:Parameters<typeof validBook>[0])=>typeof b.id==='string'&&typeof b.title==='string'&&validBook(b)))))throw new Error('Notebook 형식이 올바르지 않습니다.');
   }
   return value;

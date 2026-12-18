@@ -36,3 +36,26 @@
  .mobile-toolbar-toggle{display:block;position:fixed;bottom:1px;left:calc(50% - 28px);z-index:10030;width:56px;height:19px;border-radius:7px 7px 0 0;background:#172132d9;color:#ddd;font-size:16px;line-height:16px;padding:0}
 }
 @media(orientation:portrait){.thumbnail-sidebar{position:absolute;inset:0 auto 0 0;width:min(150px,38vw);z-index:85}.thumbnail-sidebar.collapsed{width:0}.print-layout{grid-template-columns:125px minmax(0,1fr)}.settings-grid{grid-template-columns:1fr}.note-save-status{display:none}}
+
+/* Keep grid tracks within the available width even with long localized labels. */
+.start-home, .start-card { grid-template-columns: minmax(0, 1fr); }
+.start-card .start-dropzone { word-break: keep-all; overflow-wrap: anywhere; }
+.settings-modal-card :is(.settings-label, .settings-desc) { white-space: normal; overflow-wrap: anywhere; }
+.settings-modal-card .settings-row { min-width: 0; height: auto; }
+.settings-modal-card .settings-grid { grid-auto-rows: max-content; }
+.settings-modal-card .project-btn-group { flex-wrap: wrap; }
+@media (max-width: 680px) {
+  .settings-modal-card .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-modal-card .settings-row { flex-wrap: wrap; }
+  .settings-modal-card .theme-toggle-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .settings-modal-card .theme-btn { min-height: 38px; }
+  .settings-modal-card .fluent-slider { max-width: 100%; }
+}
+@media (max-width: 400px) {
+  .start-home { padding: 8px; }
+  .start-card { padding: 12px; gap: 12px; }
+  .start-card .command-brand h1 { font-size: 16px; }
+  .start-card .command-brand img { width: 28px; height: 28px; }
+  .start-card .start-dropzone { padding: 18px 6px; }
+  .start-card .start-card-actions .command-button { height: 44px !important; }
+}

@@ -1,0 +1,12 @@
+> Task :app:mergeDexArm64PrivateApk
+> Task :app:compileArm64PrivateApkArtProfile
+> Task :app:lintVitalAnalyzeArm64PrivateApk
+> Task :app:lintVitalReportArm64PrivateApk
+> Task :app:lintVitalArm64PrivateApk
+> Task :app:packageArm64PrivateApk
+> Task :app:assembleArm64PrivateApk
+> Task :app:createArm64PrivateApkApkListingFileRedirect UP-TO-DATE
+
+BUILD SUCCESSFUL in 7s
+92 actionable tasks: 10 executed, 82 up-to-date
+Configuration cache entry stored.

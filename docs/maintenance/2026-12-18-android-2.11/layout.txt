@@ -1,0 +1,8 @@
+PASS .start-home, .start-card, .start-card-header, .start-dropzone 6 viewports
+PASS .settings-modal-card, .settings-grid 6 viewports
+PASS .ppt-reader, .ppt-stage, .ppt-reader nav 6 viewports
+PASS 5 slides
+PASS .ppt-reader, .ppt-stage, .ppt-reader nav 6 viewports
+PASS 10 slides
+PASS .app-container, .presentation-stage-wrapper 6 viewports
+PASS .app-container, .notebook-workspace 6 viewports

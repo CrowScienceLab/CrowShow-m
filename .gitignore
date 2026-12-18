@@ -32,3 +32,6 @@ release
 *.njsproj
 *.sln
 *.sw?
+
+# Local patched rhwp dependency
+/vendor/rhwp/

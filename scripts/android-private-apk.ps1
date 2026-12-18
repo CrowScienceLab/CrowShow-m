@@ -1,11 +1,12 @@
 param(
-    [Parameter(Mandatory)][string]$RhwpSource,
+    [string]$RhwpSource,
     [switch]$Offline
 )
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $pinnedRhwp = '981ce66b4183b13c1a3b5907e04a8969c8c42034'
+if (!$RhwpSource) { $RhwpSource = Join-Path $project 'vendor\rhwp' }
 $source = (Resolve-Path -LiteralPath $RhwpSource).Path
 if ((git -C $source rev-parse HEAD) -ne $pinnedRhwp -or $LASTEXITCODE -ne 0) {
     throw "Expected rhwp source commit $pinnedRhwp."
@@ -35,6 +36,11 @@ Copy-Item -LiteralPath (Join-Path $rhwpTarget 'aarch64-linux-android\debug\rhwp'
 Push-Location $android
 try {
     $args = @(':app:assembleArm64PrivateApk', '--no-daemon')
+    # Kotlin incremental caches cannot relativize Tauri sources on another drive.
+    $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo' }
+    if ([IO.Path]::GetPathRoot($cargoHome) -ne [IO.Path]::GetPathRoot($project)) {
+        $args += '-Pkotlin.incremental=false'
+    }
     if ($Offline) {
         $args += @('--offline', '-x', ':app:lintVitalArm64PrivateApk',
             '-x', ':app:lintVitalAnalyzeArm64PrivateApk', '-x', ':app:lintVitalReportArm64PrivateApk')

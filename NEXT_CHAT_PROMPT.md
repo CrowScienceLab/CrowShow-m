@@ -1,13 +1,7 @@
-# 다음 채팅에 붙여 넣을 내용
+> 2026-12-18 개발 기준은 [Android 2.11.0 검증 기록](docs/maintenance/2026-12-18-android-2.11/REPORT.md)이다. 설치 검증용 APK는 `release/android/CrowShow-m-v2.11.0-Android-arm64-dev.apk`이다. 2.11은 로컬 개발본이며 배포는 별도 대화에서 진행한다. 아래 2.0 이력과 구분한다.
 
-CrowShow-m Android 개발을 이어갑니다.
+# 6.3 Astra 새 대화 시작 문구
 
-현행 프로젝트는 `D:\App coding\CrowShow_m`입니다. 먼저 `HANDOFF.md`, `PC_1_5_ANDROID_PARITY.md`, `docs/maintenance/2026-11-10-android-1.5-release/REPORT.md`와 그 폴더의 게시/정리 JSON을 읽고 로컬·원격 상태를 확인하세요.
+새 대화에서 **6.3 Astra**를 선택한 뒤 아래 문장을 붙여 넣으세요.
 
-PC판 `D:\App coding\CrowShow`의 1.5 기능을 Android 1.5.0으로 이식했고, 제가 휴대폰에 설치해 정상 작동을 확인한 뒤 CrowShow-m 이름·버전을 정리하고 비공개 GitHub 등록을 지시했습니다. 저장소는 `CrowScienceLab/CrowShow-m`, 릴리스는 `v1.5.0`입니다. Google Play는 미등록입니다. PC판 배포와 이식 작업을 중복하지 마세요.
-
-앱 ID `lab.crowscience.crowshow.debug`와 기존 서명을 유지합니다. 폰/태블릿은 ARM64, PC 에뮬레이터는 x86_64입니다. 불필요한 Rust/Gradle 빌드 산출물을 정리했으므로 다음 재빌드는 시간이 걸릴 수 있습니다. 소스·서명키·SDK·최종 APK는 보존했습니다.
-
-제가 이 내용에 이어 제시하는 새 요청을 작업 범위로 삼아 주세요.
-
-직전 작업 종료 시 소스와 v1.5.0 릴리스/APK 등록은 완료됐지만 마지막 검증 기록·인계 문서 보충 커밋의 푸시만 GitHub DNS 오류로 남았습니다. 연결이 복구되면 현재 상태 확인 후 `git push origin main`으로 마무리하세요. 재빌드는 필요 없습니다.
+> CrowShow-m Android 개발을 이어갑니다. 개발 모델은 6.3 Astra이며 작업 폴더는 `D:\App coding\CrowShow_m`입니다. 이 폴더의 `HANDOFF_ASTRA.md`와 `ANDROID-2.0.md`를 먼저 읽고 Git 상태를 확인하세요. 최신 Android 배포본은 2.0.0이고, PC 2.11.0 로컬 개발판은 별도입니다. 기존 앱 ID와 서명, 사용자 데이터 호환성을 유지하세요. 소스와 검증 자료는 프로젝트 폴더 안에서 관리하고 이 메시지에 이어서 제가 요청하는 작업을 진행하세요.

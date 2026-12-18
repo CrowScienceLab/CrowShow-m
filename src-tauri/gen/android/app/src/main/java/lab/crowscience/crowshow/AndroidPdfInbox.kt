@@ -39,14 +39,22 @@ class AndroidPdfInbox(private val context: Context) {
         val suppliedName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
           if (cursor.moveToFirst()) cursor.getString(0) else null
         }
-        val name = suppliedName?.substringAfterLast('/')?.substringAfterLast('\\')?.takeLast(240)
-          ?.takeIf { it.isNotBlank() } ?: when(intent?.type) {
+        val displayName = suppliedName?.substringAfterLast('/')?.substringAfterLast('\\')?.takeLast(240)
+          ?.takeIf { it.isNotBlank() }
+        val suffix = when (intent?.type) {
+            "application/vnd.ms-powerpoint" -> ".ppt"
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation" -> ".pptx"
+            else -> ""
+        }
+        val name = if (suffix.isNotEmpty() && displayName?.substringAfterLast('.')?.lowercase() !in setOf("pdf", "ppt", "pptx", "hwp", "hwpx")) {
+            (displayName ?: "document") + suffix
+        } else displayName ?: when(intent?.type) {
             "application/x-hwp", "application/haansofthwp" -> "document.hwp"
             "application/hwp+zip", "application/vnd.hancom.hwpx" -> "document.hwpx"
             else -> "document.pdf"
           }
         val extension = name.substringAfterLast('.').lowercase(java.util.Locale.ROOT)
-        val maxBytes = if (extension == "hwp" || extension == "hwpx") 64L else 256L
+        val maxBytes = if (extension in setOf("hwp", "hwpx", "ppt", "pptx")) 64L else 256L
         val file = File.createTempFile("crowshow-import-", ".tmp", context.cacheDir)
         temporary = file
         val input = context.contentResolver.openInputStream(uri) ?: error("PDF 파일을 읽을 권한이 없습니다.")
@@ -67,8 +75,8 @@ class AndroidPdfInbox(private val context: Context) {
         val header = ByteArray(minOf(file.length().toInt(), 1024))
         file.inputStream().use { java.io.DataInputStream(it).readFully(header) }
         val valid = when(extension) {
-          "hwp" -> header.take(8).map { it.toInt() and 255 } == listOf(0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1)
-          "hwpx" -> header.take(4) == listOf<Byte>(0x50,0x4b,0x03,0x04)
+          "hwp", "ppt" -> header.take(8).map { it.toInt() and 255 } == listOf(0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1)
+          "hwpx", "pptx" -> header.take(4) == listOf<Byte>(0x50,0x4b,0x03,0x04)
           else -> String(header, Charsets.ISO_8859_1).contains("%PDF-")
         }
         if (!valid) error("지원하는 문서 형식이 아니거나 파일이 손상되었습니다.")

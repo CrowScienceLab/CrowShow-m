@@ -1,0 +1,17 @@
+.ppt-reader {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  /* MainActivity already applies system bar and cutout insets. */
+  background: #10141b;
+  color: white;
+}
+.ppt-reader :is(.ppt-title, nav) { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; gap: 10px; }
+.ppt-title strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ppt-reader button { min-width: 68px; height: 44px; border: 0; border-radius: 10px; background: #30394b; color: white; }
+.ppt-reader button:disabled { opacity: .45; }
+.ppt-stage { display: flex; align-items: center; justify-content: center; background: black; touch-action: pan-y; }
+.ppt-stage img { width: 100%; height: 100%; object-fit: contain; }
+.ppt-stage p { margin: 16px; }
