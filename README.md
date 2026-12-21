@@ -1,57 +1,32 @@
 # CrowShow-m
 
-현재 배포 버전은 **CrowShow-m 1.5.0 (Android)**입니다. 2026-11-10 사용자 모바일 테스트에서 정상 작동을 확인했습니다.
+CrowShow-m은 Android 휴대폰과 태블릿에서 수업 자료를 열고 필기하며 발표할 수 있는 앱입니다. 현재 배포 버전은 **2.11.0**입니다.
 
-휴대폰·태블릿 설치 파일: `release/android/CrowShow-m-v1.5.0-Android-arm64.apk`
+[Android 2.11.0 APK](https://github.com/CrowScienceLab/CrowShow-m/releases/download/v2.11.0/CrowShow-m-v2.11.0-Android-arm64-dev.apk) · [SHA-256](https://github.com/CrowScienceLab/CrowShow-m/releases/download/v2.11.0/SHA256SUMS-v2.11.0.txt) · [릴리스 내역](https://github.com/CrowScienceLab/CrowShow-m/releases)
 
-에뮬레이터 전용: `release/android/CrowShow-m-v1.5.0-Android-x86_64-emulator.apk`
+## 주요 기능
 
-[1.5.0 릴리스](https://github.com/CrowScienceLab/CrowShow-m/releases/tag/v1.5.0) · [새 채팅 인계서](HANDOFF.md) · [다음 채팅 시작 문구](NEXT_CHAT_PROMPT.md)
+- PDF 열기, 슬라이드 발표, 펜·형광펜·텍스트·도형 필기, 페이지 편집과 필기한 PDF 저장
+- Notebook에서 수업 노트 작성 및 저장. `.crowshow` 프로젝트와 `.crownotebook` 노트 파일 열기
+- HWP·HWPX를 기기에서 PDF로 변환. 조판 경고 확인, 변환 캐시 및 A4 PDF 저장
+- PPT·PPTX를 오프라인에서 정적 슬라이드로 미리보기. 스와이프와 방향키로 이동
 
-[기능 비교표 및 실기기 확인 순서](PC_1_5_ANDROID_PARITY.md) · [검증 내역](docs/maintenance/2026-11-10-android-1.5/REPORT.md)
+## 2.11.0 업데이트
 
-CrowShow의 Android 모바일판 전용 프로젝트입니다. PDF 수업 자료를 기기 안에서 열고
-슬라이드처럼 넘기며 필기·발표 도구를 사용할 수 있도록 개발합니다.
+- 파일 선택기와 Android 열기·공유 메뉴에서 PPT·PPTX를 읽습니다. PowerPoint MIME 유형이 제공되면 확장자가 없는 공유 파일도 엽니다. 원본은 최대 64 MiB입니다.
+- PDF는 최대 256 MiB까지 엽니다. 문서를 바꾸기 전에 저장된 필기와 노트를 확인하고, 읽거나 검증할 수 없으면 현재 문서와 기존 기록을 보존합니다.
+- 좁은 화면에서 시작 화면과 환경 설정이 잘리는 문제를 수정했습니다. PPT 미리보기는 가로 회전, 첫 방향키 입력, 스와이프, 뒤로 가기를 지원합니다.
+- Android API 37 에뮬레이터에서 2.0 → 2.11 덮어 설치 후 최근 문서와 PDF 필기가 유지되는지 확인했습니다. PPT·PPTX 시험 파일 15장과 HWP·HWPX 열기를 확인했습니다.
 
-Windows PC판은 `D:\App coding\CrowShow`에서 별도로 관리합니다.
+PPT 미리보기는 정적 이미지로 표시되며 애니메이션과 편집은 지원하지 않습니다. 실물 기기의 펜 입력, 손바닥 방지, HDMI 출력과 인쇄는 추가 검증이 필요합니다.
 
-기존에 게시된 소스와 테스트 APK는 [비공개 GitHub 저장소](https://github.com/CrowScienceLab/CrowShow-m)에서 관리합니다.
-APK는 [Releases](https://github.com/CrowScienceLab/CrowShow-m/releases)에서 받습니다. 비공개 저장소이므로 로그인과 저장소 접근 권한이 필요합니다.
+## 설치
 
-## 빠른 시작
+Android 7.0(API 24) 이상과 ARM64 기기가 필요합니다. GitHub 릴리스에서 APK와 체크섬을 받으세요. 기존 CrowShow-m 2.0과 동일한 인증서로 서명해 기존 설치 위에 업데이트할 수 있습니다. 배포 파일은 GitHub에서 제공합니다.
 
-```powershell
-cd "D:\App coding\CrowShow_m"
-npm.cmd install
-npm.cmd run android:build:debug
-```
+## 개발 및 안내
 
-에뮬레이터용 APK:
-
-```text
-src-tauri\gen\android\app\build\outputs\apk\x86_64\debug\app-x86_64-debug.apk
-```
-
-## 개발 문서
-
-- [모바일 개발 순서](MOBILE_DEVELOPMENT.md)
-- [개발 및 빌드](DEVELOPMENT.md)
-- [기능 현황](FEATURES.md)
 - [사용 안내](USER_GUIDE.md)
-- [아키텍처](ARCHITECTURE.md)
-- [초기 환경 검증](docs/maintenance/2026-09-29-mobile-bootstrap/REPORT.md)
-- [PC 개발3 안정화 이식·모바일 검증](docs/maintenance/2026-10-09-pc-stability-port/REPORT.md)
-
-## 현재 상태
-
-- PC 1.5의 문서·필기·Notebook·페이지 편집·인쇄·테마·도움말·비동기 저장 이식
-- 두 손가락 확대/이동/발표 넘김, 펜 우선·펜 전용, 한글 입력과 키보드 안전 여백
-- Android PDF 연결, 저장 선택기, 노트 저장 위치 기억, 시스템 인쇄, 확장 디스플레이 출력
-- 3,000획 노트의 저장·재실행 복원, 브라우저 UI 및 API 37 에뮬레이터 검증
-- PC 원본과 배포본은 수정하지 않음
-- 사용자 실기기 정상 작동 확인 후 비공개 GitHub에 소스와 1.5.0 APK 등록
-- Google Play에는 등록하지 않았으며 자동 업데이트 기능을 추가하지 않음
-
-앱 ID와 기존 테스트 서명은 유지합니다. 기존 앱을 삭제하지 않고 APK를 덮어 설치합니다.
-Google Drive 제공자·실물 프린터·실제 HDMI/무선 확장·펜 장치별 검증 범위는 비교표를 확인하세요.
-GitHub 게시만으로 자동 업데이트되지는 않으며 Google Play 정식 서명/AAB 배포는 이번 작업 범위에 포함하지 않습니다.
+- [모바일 개발 및 빌드](MOBILE_DEVELOPMENT.md)
+- [2.11.0 검증 기록](docs/maintenance/2026-12-18-android-2.11/REPORT.md)
+- [Windows PC판](https://github.com/CrowScienceLab/CrowShow)
